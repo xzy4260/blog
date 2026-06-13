@@ -1,0 +1,9 @@
+*.log
+__pycache__/
+*.pyc
+assets/*.mp4
+assets/*.png
+assets/*.jpg
+assets/*.jpeg
+assets/avatar.*
+data/trash/

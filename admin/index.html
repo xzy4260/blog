@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 — ~/blog</title>
+<style>
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+@font-face {
+  font-family: 'GoogleSansCJK';
+  src: url('../assets/GoogleSans.ttf') format('truetype');
+  unicode-range: U+4E00-9FFF, U+3400-4DBF, U+F900-FAFF, U+FE30-FE4F, U+3000-303F, U+FF00-FFEF, U+20000-2A6DF, U+2A700-2B73F, U+2B740-2B81F, U+2B820-2CEAF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GoogleSans';
+  src: url('../assets/GoogleSans.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --font-mix: 'JetBrains Mono', 'DejaVu Sans Mono', 'GoogleSansCJK', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --glass-bg: rgba(255, 255, 255, 0.06);
+  --glass-bg2: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(255, 255, 255, 0.18);
+  --text: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.55);
+  --text-dim: rgba(255, 255, 255, 0.35);
+  --accent: #7c8aff;
+  --accent-hover: #6b7aff;
+  --success: #34d399;
+  --danger: #f87171;
+  --danger-hover: rgba(248, 113, 113, 0.12);
+  --warning: #fbbf24;
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+html, body {
+  min-height: 100vh;
+  background: #0a0a0a;
+  font-family: var(--font-mix);
+  color: var(--text);
+}
+
+.bg-video {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+}
+
+.bg-overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.app {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  min-height: 100vh;
+  animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  padding: 24px 16px;
+  border-right: 1px solid var(--glass-border);
+  display: flex;
+  flex-direction: column;
+  background: rgba(15, 15, 15, 0.5);
+  backdrop-filter: blur(30px) saturate(1.3);
+  animation: slideInLeft 0.4s ease;
+}
+
+@keyframes slideInLeft {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.sidebar-brand {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 0 12px 24px;
+  border-bottom: 1px solid var(--glass-border);
+  margin-bottom: 16px;
+  letter-spacing: -0.3px;
+}
+
+.sidebar-brand span { color: var(--accent); }
+
+.sidebar-nav { flex: 1; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-bottom: 2px;
+  position: relative;
+  overflow: hidden;
+}
+
+.nav-item::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0;
+  width: 0; height: 100%;
+  background: linear-gradient(90deg, rgba(124,138,255,0.15), transparent);
+  transition: width 0.3s ease;
+}
+
+.nav-item:hover::before { width: 100%; }
+.nav-item:hover { background: var(--glass-bg); color: var(--text); transform: translateX(4px); }
+.nav-item.active { background: var(--glass-bg); color: var(--text); font-weight: 500; }
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%;
+  transform: translateY(-50%);
+  width: 3px; height: 60%;
+  background: var(--accent);
+  border-radius: 0 3px 3px 0;
+  animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+  from { height: 0; opacity: 0; }
+  to { height: 60%; opacity: 1; }
+}
+.nav-item .icon { width: 18px; text-align: center; font-size: 14px; }
+
+.sidebar-footer {
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.main {
+  flex: 1;
+  padding: 28px 36px;
+  overflow-y: auto;
+  min-height: 100vh;
+}
+
+.main-content {
+  animation: pageTransition 0.4s ease;
+}
+
+@keyframes pageTransition {
+  0% { opacity: 0; transform: translateY(15px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+  animation: fadeSlideDown 0.4s ease;
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.page-header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
+
+.btn {
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  color: var(--text-secondary);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  background: rgba(255,255,255,0.1);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  transition: width 0.4s ease, height 0.4s ease;
+}
+
+.btn:hover::after { width: 200px; height: 200px; }
+.btn:hover { background: var(--glass-bg); border-color: var(--glass-border-hover); color: var(--text); transform: translateY(-1px); }
+.btn:active { transform: translateY(0) scale(0.98); }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); box-shadow: 0 4px 20px rgba(124,138,255,0.3); }
+
+.btn-danger { color: var(--danger); }
+.btn-danger:hover { background: var(--danger-hover); border-color: rgba(248,113,113,0.3); box-shadow: 0 4px 20px rgba(248,113,113,0.2); }
+
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+
+.btn-ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-dim);
+}
+.btn-ghost:hover { color: var(--text-secondary); background: var(--glass-bg); transform: rotate(90deg); }
+
+.card {
+  background: rgba(15, 15, 15, 0.45);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(24px) saturate(1.2);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card:hover {
+  border-color: var(--glass-border-hover);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  transform: translateY(-2px);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  padding: 20px;
+  text-align: center;
+  animation: popIn 0.5s ease backwards;
+}
+
+.stat-card:nth-child(1) { animation-delay: 0.1s; }
+.stat-card:nth-child(2) { animation-delay: 0.2s; }
+.stat-card:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.8) translateY(20px); }
+  60% { transform: scale(1.05); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.stat-card .num {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.stat-card .label {
+  font-size: 12px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.table-wrap { overflow: hidden; }
+
+table { width: 100%; border-collapse: collapse; }
+
+th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-bottom: 1px solid var(--glass-border);
+}
+
+td {
+  padding: 14px 16px;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  vertical-align: middle;
+}
+
+tr { transition: all 0.2s ease; }
+tr:hover td { background: rgba(255,255,255,0.03); transform: scale(1.01); }
+tr:last-child td { border-bottom: none; }
+
+.title-cell {
+  font-weight: 500;
+  color: var(--text);
+  max-width: 300px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta-cell { color: var(--text-dim); font-size: 12px; }
+
+.status-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.status-published { background: rgba(52,211,153,0.12); color: var(--success); }
+.status-draft { background: rgba(251,191,36,0.12); color: var(--warning); }
+
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.tag-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  background: rgba(15, 15, 15, 0.4);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  transition: all 0.25s;
+  cursor: default;
+}
+
+.tag-badge:hover {
+  background: rgba(124,138,255,0.15);
+  border-color: rgba(124,138,255,0.3);
+  color: var(--text);
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  transition: background 0.3s ease;
+}
+
+.modal-overlay.active {
+  display: flex;
+  background: rgba(0,0,0,0.6);
+}
+
+.modal {
+  background: rgba(15, 15, 15, 0.7);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  width: min(85vw, 760px);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 32px;
+  backdrop-filter: blur(40px) saturate(1.3);
+  animation: modalSlideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalSlideIn {
+  0% { opacity: 0; transform: scale(0.9) translateY(30px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.modal-header h2 { font-size: 16px; font-weight: 600; }
+
+.form-group { margin-bottom: 18px; }
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.form-group input[type="text"],
+.form-group input[type="password"],
+.form-group textarea,
+.form-group select {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(15, 15, 15, 0.4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(124,138,255,0.15);
+  transform: translateY(-1px);
+}
+
+.form-group textarea {
+  min-height: 280px;
+  line-height: 1.8;
+  resize: vertical;
+  font-family: 'Ubuntu Mono', 'DejaVu Sans Mono', 'GoogleSans', monospace;
+  font-size: 13px;
+}
+
+.form-group select { cursor: pointer; }
+.form-group select option { background: #1a1a1a; }
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--glass-border);
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.setting-card { padding: 24px; }
+
+.setting-card h3 {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  color: var(--text);
+}
+
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.empty .icon { font-size: 36px; margin-bottom: 12px; opacity: 0.3; }
+.empty .text { color: var(--text-dim); font-size: 13px; margin-bottom: 16px; }
+
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 12px 20px;
+  background: rgba(15, 15, 15, 0.6);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text);
+  z-index: 200;
+  opacity: 0;
+  transform: translateY(20px) scale(0.9);
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.auth-screen {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  animation: authFadeIn 0.5s ease;
+}
+
+@keyframes authFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.auth-card {
+  width: 360px;
+  padding: 36px;
+  background: rgba(15, 15, 15, 0.55);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(30px) saturate(1.3);
+  animation: authCardSlide 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes authCardSlide {
+  0% { opacity: 0; transform: scale(0.9) translateY(30px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.auth-card h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.auth-card .sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 28px;
+}
+
+.auth-card .error {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 8px;
+  min-height: 18px;
+}
+
+.path-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+
+.path-seg {
+  color: var(--accent);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.path-seg:hover { background: rgba(124,138,255,0.15); color: #fff; }
+
+.path-sep { color: var(--text-dim); }
+
+.path-current { color: var(--text); cursor: default; }
+
+.file-list {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.file-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  transition: all 0.15s;
+  user-select: none;
+}
+
+.file-item:last-child { border-bottom: none; }
+.file-item:hover { background: rgba(255,255,255,0.03); }
+
+.file-icon {
+  width: 20px;
+  text-align: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.file-icon.folder { color: var(--warning); }
+.file-icon.article { color: var(--accent); }
+
+.file-name {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.file-meta {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.file-actions {
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.file-item:hover .file-actions { opacity: 1; }
+
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filter-btn {
+  padding: 4px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.filter-btn:hover { color: var(--text); border-color: var(--glass-border-hover); }
+.filter-btn.active { color: var(--accent); border-color: var(--accent); background: rgba(124,138,255,0.1); }
+
+.empty-folder {
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 13px;
+}
+
+.create-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  align-items: center;
+}
+
+/* === Settings page unified styles === */
+
+.setting-card .setting-section {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.setting-card .setting-section:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.setting-card .setting-section h4 {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  margin-bottom: 12px;
+}
+
+.setting-card .form-group {
+  margin-bottom: 14px;
+}
+
+.setting-card .form-group:last-child {
+  margin-bottom: 0;
+}
+
+.setting-card .form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 5px;
+}
+
+.setting-card .form-group input[type="text"],
+.setting-card .form-group input[type="password"],
+.setting-card .form-group select {
+  width: 100%;
+  padding: 9px 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.setting-card .form-group input:focus,
+.setting-card .form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(124,138,255,0.12);
+}
+
+.setting-card .form-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 4px;
+}
+
+.setting-card .upload-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.setting-card .upload-row .btn {
+  flex-shrink: 0;
+}
+
+.setting-card .color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.setting-card .color-row input[type="color"] {
+  width: 36px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 4px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.setting-card .color-row .color-val {
+  font-size: 11px;
+  color: var(--text-dim);
+  font-family: inherit;
+}
+
+.setting-card .save-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+
+.setting-card .save-bar:first-child {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+/* Links form */
+.setting-card .link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: var(--radius-sm);
+}
+
+.setting-card .link-row .lr-label {
+  width: 60px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  font-weight: 500;
+}
+
+.setting-card .link-row input {
+  flex: 1;
+  padding: 6px 10px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.setting-card .link-row input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(124,138,255,0.12);
+}
+
+.setting-card .link-row .lr-btn {
+  cursor: pointer;
+  color: var(--text-dim);
+  font-size: 13px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  user-select: none;
+  transition: all 0.15s;
+}
+
+.setting-card .link-row .lr-btn:hover {
+  background: var(--glass-border);
+  color: var(--text);
+}
+
+.setting-card .link-hint {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin: -4px 0 8px 76px;
+}
+
+.setting-card .data-actions {
+  display: flex;
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .sidebar { display: none; }
+  .main { padding: 20px 16px; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .settings-grid { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .modal { width: calc(100vw - 32px); padding: 24px; }
+}
+</style>
+</head>
+<body>
+
+<div id="admin-bg-container"></div>
+<div class="bg-overlay"></div>
+
+<div class="auth-screen" id="screen-setup">
+  <div class="auth-card card">
+    <h2>创建管理员账户</h2>
+    <p class="sub">设置密码以保护你的博客后台。</p>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="setup-pw" placeholder="至少4个字符">
+    </div>
+    <div class="form-group">
+      <label>确认密码</label>
+      <input type="password" id="setup-pw2" placeholder="再次输入密码">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doSetup()">创建账户</button>
+    <div class="error" id="setup-err"></div>
+  </div>
+</div>
+
+<div class="auth-screen" id="screen-login" style="display:none">
+  <div class="auth-card card">
+    <h2>欢迎回来</h2>
+    <p class="sub">输入密码以访问管理后台。</p>
+    <div class="form-group">
+      <label>密码</label>
+      <input type="password" id="login-pw" placeholder="请输入密码">
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="doLogin()">登录</button>
+    <div class="error" id="login-err"></div>
+  </div>
+</div>
+
+<div class="app" id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-brand">Term<span>Panel</span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')">
+        <span class="icon">&#9632;</span> 仪表盘
+      </div>
+      <div class="nav-item" data-page="files" onclick="switchPage('files')">
+        <span class="icon">&#128193;</span> 文件管理
+      </div>
+      <div class="nav-item" data-page="settings" onclick="switchPage('settings')">
+        <span class="icon">&#9881;</span> 系统设置
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="doLogout()">
+        <span class="icon">&#10140;</span> 退出登录
+      </div>
+      <div class="nav-item" onclick="window.open('../','_blank')">
+        <span class="icon">&#8599;</span> 查看网站
+      </div>
+    </div>
+  </aside>
+
+  <main class="main" id="main-content"></main>
+</div>
+
+<div class="modal-overlay" id="editor-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="editor-title">新建文章</h2>
+      <button class="btn-ghost" onclick="closeEditor()">&#10005;</button>
+    </div>
+    <div class="form-group">
+      <label>标题</label>
+      <input type="text" id="ed-title" placeholder="文章标题">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>标签</label>
+        <input type="text" id="ed-tags" placeholder="逗号分隔，如：技术,教程">
+      </div>
+      <div class="form-group">
+        <label>状态</label>
+        <select id="ed-status">
+          <option value="published">已发布</option>
+          <option value="draft">草稿</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>内容</label>
+      <textarea id="ed-content" placeholder="在此撰写文章内容 (Markdown)..."></textarea>
+    </div>
+    <div class="form-actions">
+      <button class="btn" onclick="closeEditor()">取消</button>
+      <button class="btn" onclick="previewCurrent()">预览</button>
+      <button class="btn btn-primary" onclick="saveArticle()">保存文章</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="preview-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="pv-title"></h2>
+      <button class="btn-ghost" onclick="closePreview()">&#10005;</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-dim);margin-bottom:20px" id="pv-meta"></div>
+    <div style="font-size:14px;line-height:1.8;color:var(--text-secondary);white-space:pre-wrap" id="pv-content"></div>
+    <div class="form-actions">
+      <button class="btn" onclick="closePreview()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let articles = [];
+let settings = {};
+let editingId = null;
+let currentPage = 'dashboard';
+let currentPath = '/';
+let authToken = sessionStorage.getItem('blog_token') || '';
+
+async function api(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json', ...opts.headers };
+  if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  const r = await fetch(path, { ...opts, headers });
+  return r.json();
+}
+
+async function loadSettings() {
+  try {
+    settings = await api('/api/config?t=' + Date.now());
+  } catch(e) {}
+}
+
+function renderBg() {
+  const container = document.getElementById('admin-bg-container');
+  if (!container) return;
+  const type = settings.adminBgType;
+  const url = settings.adminBg || '';
+  if (!type || !url) { container.innerHTML = ''; return; }
+  if (type === 'video') {
+    container.innerHTML = '<video class="bg-video" autoplay muted loop playsinline><source src="' + esc(url) + '"></video>';
+  } else {
+    container.innerHTML = '<div class="bg-video" style="background-image:url(' + esc(url) + ');background-size:cover;background-position:center"></div>';
+  }
+}
+
+async function loadArticles() {
+  try {
+    const data = await api('/api/articles?t=' + Date.now());
+    articles = data.articles || [];
+  } catch(e) {}
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function nowDate() { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showScreen(n) {
+  ['screen-setup','screen-login'].forEach(id => document.getElementById(id).style.display='none');
+  document.getElementById('app').style.display = 'none';
+  if (n === 'dash') document.getElementById('app').style.display = '';
+  else document.getElementById('screen-' + n).style.display = '';
+}
+
+async function doSetup() {
+  const pw = document.getElementById('setup-pw').value;
+  const pw2 = document.getElementById('setup-pw2').value;
+  const err = document.getElementById('setup-err');
+  if (!pw || pw.length < 4) { err.textContent = '密码至少4个字符'; return; }
+  if (pw !== pw2) { err.textContent = '两次密码不一致'; return; }
+  const data = await api('/api/auth/setup', { method: 'POST', body: JSON.stringify({ password: pw }) });
+  if (data.error) { err.textContent = data.error; return; }
+  // auto login
+  const loginData = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: pw }) });
+  if (loginData.token) {
+    authToken = loginData.token;
+    sessionStorage.setItem('blog_token', authToken);
+  }
+  err.textContent = '';
+  showScreen('dash');
+  renderPage();
+  toast('密码已设置');
+}
+
+async function doLogin() {
+  const pw = document.getElementById('login-pw').value;
+  const err = document.getElementById('login-err');
+  const data = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ password: pw }) });
+  if (data.error) { err.textContent = data.error; return; }
+  if (data.token) {
+    authToken = data.token;
+    sessionStorage.setItem('blog_token', authToken);
+  }
+  err.textContent = '';
+  showScreen('dash');
+  renderPage();
+}
+
+function doLogout() {
+  authToken = '';
+  sessionStorage.removeItem('blog_token');
+  showScreen('login');
+  document.getElementById('login-pw').value = '';
+}
+
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item[data-page]').forEach(el => el.classList.remove('active'));
+  document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+  renderPage();
+}
+
+function renderPage() {
+  const main = document.getElementById('main-content');
+  main.classList.remove('main-content');
+  void main.offsetWidth;
+  main.classList.add('main-content');
+  switch(currentPage) {
+    case 'dashboard': renderDashboard(main); break;
+    case 'files': renderFiles(main); break;
+    case 'settings': renderSettings(main); break;
+  }
+}
+
+function renderDashboard(el) {
+  const published = articles.filter(a => a.status === 'published').length;
+  const drafts = articles.filter(a => a.status === 'draft').length;
+  el.innerHTML = `
+    <div class="page-header"><h1>仪表盘</h1></div>
+    <div class="stats">
+      <div class="card stat-card"><div class="num">${articles.length}</div><div class="label">文章总数</div></div>
+      <div class="card stat-card"><div class="num">${published}</div><div class="label">已发布</div></div>
+      <div class="card stat-card"><div class="num">${drafts}</div><div class="label">草稿</div></div>
+    </div>
+    <div class="card table-wrap">
+      <table>
+        <thead><tr><th>最近文章</th><th>日期</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+          ${articles.slice(0, 8).map(a => `<tr>
+            <td class="title-cell">${esc(a.title)}</td>
+            <td class="meta-cell">${a.date}</td>
+            <td><span class="status-badge status-${a.status}">${a.status==='published'?'已发布':'草稿'}</span></td>
+            <td><button class="btn btn-sm" onclick="editArticle('${a.id}')">编辑</button></td>
+          </tr>`).join('')}
+          ${!articles.length ? '<tr><td colspan="4" style="text-align:center;color:var(--text-dim);padding:32px">暂无文章，点击文件管理创建</td></tr>' : ''}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+let fileFilter = 'all';
+
+function renderFiles(el) {
+  el.innerHTML = `
+    <div class="page-header">
+      <h1>文件管理</h1>
+    </div>
+    <div class="path-bar" id="admin-path-bar"></div>
+    <div class="create-bar">
+      <button class="btn btn-primary" onclick="newArticle()">+ 新建文章</button>
+      <div class="filter-bar">
+        <button class="filter-btn ${fileFilter==='all'?'active':''}" onclick="setFilter('all')">全部</button>
+        <button class="filter-btn ${fileFilter==='published'?'active':''}" onclick="setFilter('published')">已发布</button>
+        <button class="filter-btn ${fileFilter==='draft'?'active':''}" onclick="setFilter('draft')">草稿</button>
+      </div>
+    </div>
+    <div class="file-list" id="admin-file-list"></div>`;
+  renderPathBar();
+  renderFileList();
+}
+
+function setFilter(type) {
+  fileFilter = type;
+  renderFileList();
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === ({all:'全部',published:'已发布',draft:'草稿'}[type]));
+  });
+}
+
+function renderPathBar() {
+  const bar = document.getElementById('admin-path-bar');
+  if (!bar) return;
+  const parts = currentPath.split('/').filter(Boolean);
+  let html = `<span class="path-seg" onclick="navigateTo('/')">~</span>`;
+  let accumulated = '/';
+  parts.forEach((part, i) => {
+    accumulated += part + '/';
+    html += `<span class="path-sep">/</span>`;
+    if (i === parts.length - 1) {
+      html += `<span class="path-current">${esc(part)}</span>`;
+    } else {
+      html += `<span class="path-seg" onclick="navigateTo('${esc(accumulated)}')">${esc(part)}</span>`;
+    }
+  });
+  bar.innerHTML = html;
+}
+
+function navigateTo(path) { currentPath = path; renderPathBar(); renderFileList(); }
+
+function renderFileList() {
+  const el = document.getElementById('admin-file-list');
+  if (!el) return;
+  let filtered = articles.filter(a => a.path === currentPath);
+  if (fileFilter === 'published') filtered = filtered.filter(a => a.status === 'published');
+  if (fileFilter === 'draft') filtered = filtered.filter(a => a.status === 'draft');
+
+  if (!filtered.length) { el.innerHTML = '<div class="empty-folder">空文件夹</div>'; return; }
+
+  el.innerHTML = filtered.map(a => `
+    <div class="file-item">
+      <span class="file-icon article">&#128196;</span>
+      <span class="file-name">${esc(a.title)}</span>
+      <span class="file-meta">${a.date} ${a.status==='published'?'已发布':'草稿'}</span>
+      <div class="file-actions">
+        <button class="btn btn-sm" onclick="editArticle('${a.id}')">编辑</button>
+        <button class="btn btn-sm" onclick="downloadArticle('${a.id}')">下载</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteArticle('${a.id}')">删除</button>
+      </div>
+    </div>`).join('');
+}
+
+function newArticle() {
+  editingId = null;
+  document.getElementById('editor-title').textContent = '新建文章';
+  document.getElementById('ed-title').value = '';
+  document.getElementById('ed-tags').value = '';
+  document.getElementById('ed-content').value = '';
+  document.getElementById('ed-status').value = 'draft';
+  document.getElementById('editor-modal').classList.add('active');
+  document.getElementById('ed-title').focus();
+}
+
+function editArticle(id) {
+  const a = articles.find(x => x.id === id);
+  if (!a) return;
+  editingId = id;
+  document.getElementById('editor-title').textContent = '编辑文章';
+  document.getElementById('ed-title').value = a.title;
+  document.getElementById('ed-tags').value = a.tags || '';
+  document.getElementById('ed-content').value = a.content || '';
+  document.getElementById('ed-status').value = a.status;
+  document.getElementById('editor-modal').classList.add('active');
+}
+
+function closeEditor() { editingId = null; document.getElementById('editor-modal').classList.remove('active'); }
+
+async function saveArticle() {
+  const title = document.getElementById('ed-title').value.trim();
+  const tags = document.getElementById('ed-tags').value.trim();
+  const content = document.getElementById('ed-content').value;
+  const status = document.getElementById('ed-status').value;
+  if (!title) { alert('请输入标题'); return; }
+
+  if (editingId) {
+    await api('/api/articles/' + editingId, {
+      method: 'PUT',
+      body: JSON.stringify({ title, tags, content, status })
+    });
+  } else {
+    await api('/api/articles', {
+      method: 'POST',
+      body: JSON.stringify({ title, tags, content, status, path: currentPath })
+    });
+  }
+  await loadArticles();
+  closeEditor();
+  renderPage();
+  toast(editingId ? '已更新' : '已创建');
+}
+
+async function deleteArticle(id) {
+  if (!confirm('确定删除？')) return;
+  const res = await api('/api/articles/' + id, { method: 'DELETE' });
+  if (res.error) { toast(res.error); return; }
+  await loadArticles();
+  renderPage();
+  toast('已删除');
+}
+
+async function uploadAvatar(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const data = e.target.result.split(',')[1];
+    const ext = file.name.split('.').pop().toLowerCase() || 'png';
+    const res = await api('/api/upload/avatar', { method: 'POST', body: JSON.stringify({ data, ext }) });
+    if (res.url) {
+      document.getElementById('set-avatar').value = res.url;
+      toast('头像已上传');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+function downloadArticle(id) {
+  const a = articles.find(x => x.id === id);
+  if (!a) return;
+  let md = `# ${a.title}\n\n`;
+  if (a.tags) md += `标签: ${a.tags}\n\n`;
+  md += a.content || '';
+  const blob = new Blob([md], { type: 'text/markdown' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = (a.title || 'article') + '.md';
+  link.click();
+  URL.revokeObjectURL(link.href);
+  toast('已下载');
+}
+
+function previewCurrent() {
+  showPreview(document.getElementById('ed-title').value || '无标题', nowDate(), document.getElementById('ed-status').value, document.getElementById('ed-content').value);
+}
+
+function showPreview(title, date, status, content) {
+  document.getElementById('pv-title').textContent = title;
+  document.getElementById('pv-meta').textContent = `${date} · ${status}`;
+  document.getElementById('pv-content').textContent = content;
+  document.getElementById('preview-modal').classList.add('active');
+}
+
+function closePreview() { document.getElementById('preview-modal').classList.remove('active'); }
+
+function renderSettings(el) {
+  el.innerHTML = `
+    <div class="page-header"><h1>系统设置</h1></div>
+    <div class="settings-grid">
+      <div class="card setting-card">
+        <h3>主站信息</h3>
+        <div class="setting-section">
+          <div class="form-group"><label>博客标题</label>
+            <input type="text" id="set-title" value="${esc(settings.title || '')}"></div>
+          <div class="form-group"><label>标签页名称</label>
+            <input type="text" id="set-desc" value="${esc(settings.desc || '')}" placeholder="浏览器标签页显示的标题"></div>
+          <div class="form-group"><label>标签页图标</label>
+            <input type="text" id="set-favicon" value="${esc(settings.favicon || '')}" placeholder="图片 URL">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin-top:6px">
+              <input type="checkbox" id="set-favicon-use-avatar" ${settings.faviconUseAvatar ? 'checked' : ''}>
+              使用站长头像作为图标</label></div>
+          <div class="form-group"><label>标题像素颜色</label>
+            <div class="color-row">
+              <input type="color" id="set-pixel-color" value="${settings.pixelColor || '#7c8aff'}">
+              <span class="color-val">${settings.pixelColor || '#7c8aff'}</span></div></div>
+          <div class="form-group"><label>一言刷新频率</label>
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="number" id="set-hitokoto-interval" value="${settings.hitokotoInterval || 20}" min="5" style="width:80px">
+              <span class="form-hint">秒（最小 5s）</span></div></div>
+        </div>
+        <div class="save-bar"><button class="btn btn-primary" onclick="saveSiteInfo()">保存</button></div>
+      </div>
+
+      <div class="card setting-card">
+        <h3>个人资料</h3>
+        <div class="setting-section">
+          <div class="form-group"><label>站长名字</label>
+            <input type="text" id="set-author" value="${esc(settings.author || '')}" placeholder="显示在头像旁边"></div>
+          <div class="form-group"><label>昵称</label>
+            <input type="text" id="set-nickname" value="${esc(settings.nickname || '')}" placeholder="对应 whoami"></div>
+          <div class="form-group"><label>身份</label>
+            <input type="text" id="set-role" value="${esc(settings.role || '')}" placeholder="对应 role"></div>
+          <div class="form-group"><label>个签</label>
+            <input type="text" id="set-motto" value="${esc(settings.motto || '')}" placeholder="显示在身份下方">
+            <div class="color-row">
+              <input type="color" id="set-motto-color" value="${settings.mottoColor || '#7c8aff'}">
+              <span class="color-val">${settings.mottoColor || '#7c8aff'}</span></div></div>
+          <div class="form-group"><label>头像</label>
+            <input type="text" id="set-avatar" value="${esc(settings.avatar || '')}" placeholder="图片 URL">
+            <div class="upload-row">
+              <label class="btn btn-sm" style="cursor:pointer">本地上传<input type="file" accept="image/*" style="display:none" onchange="uploadAvatar(this)"></label>
+              <span class="form-hint">建议正方形图片</span></div></div>
+        </div>
+        <div class="save-bar"><button class="btn btn-primary" onclick="saveProfile()">保存</button></div>
+      </div>
+
+      <div class="card setting-card">
+        <h3>联系方式</h3>
+        <div id="links-list"></div>
+        <div class="save-bar"><button class="btn btn-primary" onclick="saveLinks()">保存</button></div>
+      </div>
+
+      <div class="card setting-card">
+        <h3>背景设置</h3>
+        <div class="setting-section">
+          <h4>博客主页</h4>
+          <div class="form-group"><label>类型</label>
+            <select id="set-blog-bg-type">
+              <option value="" ${!settings.blogBgType?'selected':''}>关闭</option>
+              <option value="image" ${settings.blogBgType==='image'?'selected':''}>图片</option>
+              <option value="video" ${settings.blogBgType==='video'?'selected':''}>视频</option>
+            </select></div>
+          <div class="form-group"><label>文件</label>
+            <input type="text" id="set-blog-bg" value="${esc(settings.blogBg || '')}" placeholder="背景 URL">
+            <div class="upload-row">
+              <label class="btn btn-sm" style="cursor:pointer">本地上传<input type="file" accept="image/*,video/mp4,video/webm" style="display:none" onchange="uploadBg('blog',this)"></label>
+              <span class="form-hint">图片 ≥800×600 · 视频 ≥640×360</span></div></div>
+        </div>
+        <div class="setting-section">
+          <h4>管理后台</h4>
+          <div class="form-group"><label>类型</label>
+            <select id="set-admin-bg-type">
+              <option value="" ${!settings.adminBgType?'selected':''}>关闭</option>
+              <option value="image" ${settings.adminBgType==='image'?'selected':''}>图片</option>
+              <option value="video" ${settings.adminBgType==='video'?'selected':''}>视频</option>
+            </select></div>
+          <div class="form-group"><label>文件</label>
+            <input type="text" id="set-admin-bg" value="${esc(settings.adminBg || '')}" placeholder="背景 URL">
+            <div class="upload-row">
+              <label class="btn btn-sm" style="cursor:pointer">本地上传<input type="file" accept="image/*,video/mp4,video/webm" style="display:none" onchange="uploadBg('admin',this)"></label>
+              <span class="form-hint">图片 ≥800×600 · 视频 ≥640×360</span></div></div>
+        </div>
+        <div class="save-bar"><button class="btn btn-primary" onclick="saveBgSettings()">保存</button></div>
+      </div>
+
+      <div class="card setting-card">
+        <h3>安全</h3>
+        <div class="setting-section">
+          <div class="form-group"><label>当前密码</label>
+            <input type="password" id="set-old-pw" placeholder="请输入当前密码"></div>
+          <div class="form-group"><label>新密码</label>
+            <input type="password" id="set-new-pw" placeholder="至少 4 个字符"></div>
+          <div class="form-group"><label>确认新密码</label>
+            <input type="password" id="set-new-pw2" placeholder="再次输入密码"></div>
+        </div>
+        <div class="save-bar"><button class="btn btn-primary" onclick="changePassword()">更新密码</button></div>
+      </div>
+
+      <div class="card setting-card">
+        <h3>数据</h3>
+        <div class="setting-section">
+          <p class="form-hint" style="margin-bottom:12px">导出或导入所有文章数据（JSON 格式）。</p>
+          <div class="data-actions">
+            <button class="btn" onclick="exportData()">导出 JSON</button>
+            <label class="btn" style="cursor:pointer">导入 JSON<input type="file" accept=".json" style="display:none" onchange="importData(event)"></label>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  renderLinksForm();
+}
+
+const LINK_PLATFORMS = [
+  { id: 'wechat',   label: '微信' },
+  { id: 'qq',       label: 'QQ' },
+  { id: 'weibo',    label: '微博' },
+  { id: 'email',    label: 'Email' },
+  { id: 'github',   label: 'GitHub' },
+  { id: 'facebook', label: 'Facebook' }
+];
+
+function renderLinksForm() {
+  const el = document.getElementById('links-list');
+  if (!el) return;
+  const links = settings.links || [];
+  let html = '';
+  links.forEach((l, i) => {
+    const p = LINK_PLATFORMS.find(x => x.id === l.platform);
+    let ph = 'URL';
+    if (l.platform === 'github') ph = '用户名';
+    else if (l.platform === 'email') ph = '邮箱地址';
+    else if (l.platform === 'qq') ph = 'QQ主页URL';
+    html += `<div class="link-row">
+      <span class="lr-label">${esc(p ? p.label : l.platform)}</span>
+      <input type="text" class="link-input" data-idx="${i}" value="${esc(l.value)}" placeholder="${ph}">
+      <span class="lr-btn" onclick="moveLink(${i},-1)" ${i===0?'style=visibility:hidden':''}>▲</span>
+      <span class="lr-btn" onclick="moveLink(${i},1)" ${i===links.length-1?'style=visibility:hidden':''}>▼</span>
+    </div>`;
+    if (l.platform === 'qq') {
+      html += `<div class="link-hint">通过个人QQ二维码解码获取主页URL，直接填入</div>`;
+    }
+  });
+  el.innerHTML = html;
+}
+
+function moveLink(idx, dir) {
+  const inputs = document.querySelectorAll('.link-input');
+  const values = Array.from(inputs).map(inp => {
+    const i = parseInt(inp.dataset.idx);
+    const p = (settings.links || [])[i];
+    const plat = LINK_PLATFORMS.find(x => x.id === (p ? p.platform : ''));
+    return { platform: p ? p.platform : '', label: plat ? plat.label : '', value: inp.value };
+  });
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= values.length) return;
+  [values[idx], values[newIdx]] = [values[newIdx], values[idx]];
+  settings.links = values;
+  renderLinksForm();
+}
+
+async function saveLinks() {
+  const inputs = document.querySelectorAll('.link-input');
+  const links = Array.from(inputs).map(inp => {
+    const i = parseInt(inp.dataset.idx);
+    const p = (settings.links || [])[i];
+    const plat = LINK_PLATFORMS.find(x => x.id === (p ? p.platform : ''));
+    return { platform: p ? p.platform : '', label: plat ? plat.label : '', value: inp.value.trim() };
+  });
+  await api('/api/config', { method: 'POST', body: JSON.stringify({ links }) });
+  settings.links = links;
+  toast('联系方式已保存');
+}
+
+async function saveProfile() {
+  const data = {
+    author: document.getElementById('set-author').value.trim(),
+    nickname: document.getElementById('set-nickname').value.trim(),
+    role: document.getElementById('set-role').value.trim(),
+    motto: document.getElementById('set-motto').value.trim(),
+    mottoColor: document.getElementById('set-motto-color').value,
+    avatar: document.getElementById('set-avatar').value.trim()
+  };
+  await api('/api/config', { method: 'POST', body: JSON.stringify(data) });
+  Object.assign(settings, data);
+  toast('个人信息已保存');
+}
+
+async function saveSiteInfo() {
+  const data = {
+    title: document.getElementById('set-title').value.trim() || 'blog',
+    desc: document.getElementById('set-desc').value.trim() || 'blog',
+    favicon: document.getElementById('set-favicon').value.trim(),
+    faviconUseAvatar: document.getElementById('set-favicon-use-avatar').checked,
+    pixelColor: document.getElementById('set-pixel-color').value,
+    hitokotoInterval: Math.max(5, parseInt(document.getElementById('set-hitokoto-interval').value) || 20)
+  };
+  await api('/api/config', { method: 'POST', body: JSON.stringify(data) });
+  Object.assign(settings, data);
+  toast('主站信息已保存');
+}
+
+async function uploadBg(target, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const data = e.target.result.split(',')[1];
+    const ext = file.name.split('.').pop().toLowerCase() || 'jpg';
+    const res = await api('/api/upload/bg', { method: 'POST', body: JSON.stringify({ target, data, ext }) });
+    if (res.error) { alert(res.error); return; }
+    if (res.url) {
+      document.getElementById('set-' + target + '-bg').value = res.url;
+      toast(target === 'blog' ? '博客背景已上传' : '管理页背景已上传');
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function saveBgSettings() {
+  const data = {
+    blogBgType: document.getElementById('set-blog-bg-type').value,
+    blogBg: document.getElementById('set-blog-bg').value.trim(),
+    adminBgType: document.getElementById('set-admin-bg-type').value,
+    adminBg: document.getElementById('set-admin-bg').value.trim()
+  };
+  await api('/api/config', { method: 'POST', body: JSON.stringify(data) });
+  Object.assign(settings, data);
+  renderBg();
+  toast('背景设置已保存');
+}
+
+async function changePassword() {
+  const oldPw = document.getElementById('set-old-pw').value;
+  const pw = document.getElementById('set-new-pw').value;
+  const pw2 = document.getElementById('set-new-pw2').value;
+  if (pw.length < 4) { alert('新密码至少4个字符'); return; }
+  if (pw !== pw2) { alert('两次密码不一致'); return; }
+  const data = await api('/api/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ oldPassword: oldPw, newPassword: pw })
+  });
+  if (data.error) { alert(data.error); return; }
+  toast('密码已更新');
+  document.getElementById('set-old-pw').value = '';
+  document.getElementById('set-new-pw').value = '';
+  document.getElementById('set-new-pw2').value = '';
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify({ articles }, null, 2)], { type: 'application/json' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'blog-backup.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+async function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data.articles) {
+        for (const a of data.articles) {
+          await api('/api/articles', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: a.title, tags: a.tags, content: a.content,
+              status: a.status, date: a.date, path: a.path || '/'
+            })
+          });
+        }
+        await loadArticles();
+        renderPage();
+        toast('数据已导入');
+      }
+    } catch(err) { alert('无效的 JSON 文件'); }
+  };
+  reader.readAsText(file);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeEditor(); closePreview(); }
+  if (e.key === 'Enter' && document.getElementById('screen-login').style.display !== 'none') doLogin();
+  if (e.key === 'Enter' && document.getElementById('screen-setup').style.display !== 'none') doSetup();
+});
+
+(async () => {
+  const authStatus = await api('/api/auth/status');
+  await loadSettings();
+  renderBg();
+  if (!authStatus.hasPassword) {
+    showScreen('setup');
+  } else if (!sessionStorage.getItem('blog_token')) {
+    showScreen('login');
+  } else {
+    authToken = sessionStorage.getItem('blog_token');
+    await loadArticles();
+    showScreen('dash');
+    renderPage();
+  }
+})();
+</script>
+
+</body>
+</html>
