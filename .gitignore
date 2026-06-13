@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+server.log
+data/auth.json
+data/articles/*.json
+!data/articles/art_001.json
+assets/avatar.*
+assets/bg-*
+assets/bizhi.*
+*.mp4
+*.avi
+*.mov
+*.webm

@@ -1,0 +1,44 @@
+{
+  "author": "Your Name",
+  "nickname": "昵称",
+  "role": "你的身份/职业",
+  "avatar": "",
+  "title": "My Blog",
+  "desc": "个人博客",
+  "favicon": "",
+  "faviconUseAvatar": true,
+  "pixelColor": "#b2b2b2",
+  "links": [
+    {
+      "platform": "github",
+      "label": "GitHub",
+      "value": "your-username"
+    },
+    {
+      "platform": "email",
+      "label": "Email",
+      "value": "your@email.com"
+    },
+    {
+      "platform": "qq",
+      "label": "QQ",
+      "value": ""
+    },
+    {
+      "platform": "wechat",
+      "label": "微信",
+      "value": ""
+    },
+    {
+      "platform": "weibo",
+      "label": "微博",
+      "value": ""
+    }
+  ],
+  "motto": "你的个人签名",
+  "mottoColor": "#ffd700",
+  "blogBgType": "",
+  "blogBg": "",
+  "adminBgType": "",
+  "adminBg": ""
+}

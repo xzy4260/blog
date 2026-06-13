@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>~/blog</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+@font-face {
+  font-family: 'GoogleSansCJK';
+  src: url('assets/GoogleSans.ttf') format('truetype');
+  unicode-range: U+4E00-9FFF, U+3400-4DBF, U+F900-FAFF, U+FE30-FE4F, U+3000-303F, U+FF00-FFEF, U+20000-2A6DF, U+2A700-2B73F, U+2B740-2B81F, U+2B820-2CEAF;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'GoogleSans';
+  src: url('assets/GoogleSans.ttf') format('truetype');
+  font-display: swap;
+}
+
+:root {
+  --bg: rgba(10, 10, 10, 0.55);
+  --bg-bar: rgba(22, 22, 22, 0.65);
+  --border: rgba(255, 255, 255, 0.08);
+  --text: rgba(255, 255, 255, 0.88);
+  --text-dim: rgba(255, 255, 255, 0.38);
+  --accent: #7c8aff;
+  --accent-dim: rgba(124, 138, 255, 0.5);
+  --cyan: #5eead4;
+  --cyan-dim: rgba(94, 234, 212, 0.55);
+  --magenta: #c084fc;
+  --danger: #f87171;
+}
+
+html, body {
+  height: 100%;
+  background: #000;
+  font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'GoogleSansCJK', monospace;
+  color: var(--text);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-size: 14px;
+}
+
+.video-bg {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  object-fit: cover;
+}
+
+.overlay {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 1;
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.layout {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 0 32px 24px 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  flex-shrink: 0;
+  animation: fadeSlideDown 0.4s ease;
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pixel-title {
+  height: 28px;
+  image-rendering: pixelated;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.info-grid, .info-key, .info-val, .term-bar, .path-bar, .path-seg, .path-sep, .path-current, .article-item, .a-title, .a-meta, .pseudo-term, .pt-line, .pt-input-row, .pt-input, .login-btn, .back-btn, .empty-msg, .copy-toast {
+  font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'GoogleSansCJK', monospace;
+}
+
+.login-btn {
+  padding: 6px 16px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.06);
+  color: var(--text);
+  font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'GoogleSansCJK', monospace;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-decoration: none;
+}
+
+.login-btn:hover {
+  border-color: var(--accent-dim);
+  background: rgba(124,138,255,0.1);
+}
+
+.content-area {
+  display: flex;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.left-col {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: fadeSlideLeft 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes fadeSlideLeft {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.right-col {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.terminal {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 0;
+  overflow: hidden;
+  animation: termAppear 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.content-term {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  animation: contentSlideIn 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+.content-term::-webkit-scrollbar { width: 4px; }
+.content-term::-webkit-scrollbar-track { background: transparent; }
+.content-term::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+@keyframes termAppear {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.term-bar {
+  display: flex;
+  align-items: center;
+  padding: 10px 16px;
+  background: var(--bg-bar);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+
+.term-body {
+  padding: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.term-body::-webkit-scrollbar { width: 4px; }
+.term-body::-webkit-scrollbar-track { background: transparent; }
+.term-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+
+.info-term { flex: 0 0 auto; min-height: 260px; }
+
+.avatar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.avatar {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--accent-dim);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--accent-dim);
+  background: rgba(124,138,255,0.06);
+  transition: all 0.3s;
+}
+
+.avatar:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(124,138,255,0.2);
+}
+
+.avatar-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.avatar-tag {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+#avatar-links { margin-left:auto; display:flex; flex-wrap:nowrap; gap:6px; align-self:center; }
+#avatar-links .link-btn { padding:6px 14px; font-size:12px; }
+.motto { margin-bottom:12px; font-size:14px; font-style:italic; line-height:1.6; text-align:center; }
+
+.info-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 6px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.info-key { color: var(--accent); text-align: left; white-space:nowrap; }
+.info-val { color: var(--text); font-family:'GoogleSans','GoogleSansCJK','JetBrains Mono',monospace; }
+.link-btn { display:inline-block; padding:3px 12px; border:1px solid var(--glass-border); border-radius:4px; cursor:pointer; font-size:11px; color:var(--text-secondary); text-decoration:none; transition:all 0.2s; font-family:"JetBrains Mono",monospace; }
+.link-btn:hover { border-color:var(--accent); color:var(--accent); box-shadow:0 0 12px rgba(124,138,255,0.15); transform:translateY(-1px); }
+.qr-popup { position:fixed; z-index:9999; transform:scale(0.9); opacity:0; pointer-events:none; transition:all 0.2s; }
+.qr-popup.active { transform:scale(1); opacity:1; }
+.qr-popup-inner { background:var(--bg); border:1px solid var(--border); }
+.qr-popup-bar { display:flex; align-items:center; gap:8px; padding:6px 10px; background:var(--bg-bar); border-bottom:1px solid var(--border); }
+.qr-popup-dots { display:flex; gap:5px; }
+.qr-popup-dots span { width:8px; height:8px; border-radius:50%; }
+.qr-popup-dots .d1 { background:#ff5f57; }
+.qr-popup-dots .d2 { background:#febc2e; }
+.qr-popup-dots .d3 { background:#28c840; }
+.qr-popup-title { font-size:10px; color:var(--text-dim); font-family:"JetBrains Mono",monospace; }
+.qr-popup-body { padding:8px; }
+.qr-popup-body img { display:block; width:160px; height:160px; border-radius:2px; background:#1a1a1a; padding:6px; object-fit:contain; }
+.qr-popup-arrow { position:absolute; top:-6px; left:50%; margin-left:-5px; width:10px; height:10px; background:var(--bg); border-left:1px solid var(--border); border-top:1px solid var(--border); transform:rotate(45deg); }
+
+.bio {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1.35;
+  font-style: italic;
+  min-height: 2.2em;
+  cursor: pointer;
+  word-break: break-word;
+  box-sizing: content-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.bio #hitokoto_text {
+  position: relative;
+  top: 9px;
+}
+.hitokoto-ring { position:absolute; top:3px; left:3px; opacity:0.5; }
+
+.typewriter::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: var(--text-dim);
+  vertical-align: text-bottom;
+  animation: blink-caret 0.5s step-end infinite;
+  margin-left: 1px;
+}
+.typewriter { white-space: pre-wrap; }
+
+@keyframes blink-caret {
+  50% { background: transparent; }
+}
+
+.typewriter-done { white-space: pre-wrap; }
+.typewriter-long::after { height: 0.9em; }
+.typewriter-long { font-size: 11px; line-height: 1.35; }
+
+.list-term { flex: 1; min-height: 0; }
+
+.path-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.path-bar-left {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.path-seg {
+  color: var(--accent-dim);
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 3px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.path-seg:hover { background: rgba(124,138,255,0.12); color: var(--accent); }
+
+.path-sep { color: var(--text-dim); }
+
+.path-current { color: var(--text); }
+
+.path-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.path-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--text-dim);
+  border: 1px solid transparent;
+  transition: all 0.15s;
+  font-size: 12px;
+  padding: 0 5px;
+  height: 22px;
+}
+
+.path-btn:hover { color: var(--text); border-color: var(--border); }
+
+.path-search-wrap {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.path-search-wrap.active { display: flex; }
+
+.path-input-wrap {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.path-input-wrap.active { display: flex; }
+.path-bar-left.hidden { display: none; }
+
+.path-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--accent-dim);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  padding: 2px 4px;
+  min-width: 0;
+}
+
+.path-input::placeholder { color: var(--text-dim); }
+
+.path-input-err { border-bottom-color: var(--danger); color: var(--danger); }
+.path-input-err::placeholder { color: var(--danger); opacity: 0.8; }
+
+.path-ok-btn, .path-cancel-btn {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  transition: all 0.15s;
+}
+
+.path-ok-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+.path-cancel-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+.article-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-left: 2px solid transparent;
+  user-select: none;
+}
+
+.article-item:last-child { border-bottom: none; }
+
+.article-item:hover {
+  background: rgba(255,255,255,0.04);
+  border-left-color: var(--accent);
+  padding-left: 16px;
+}
+
+.article-item.active {
+  background: rgba(124,138,255,0.08);
+  border-left-color: var(--accent);
+}
+
+#article-list.open .article-item:not(.active) {
+  opacity: 0.4;
+  transition: opacity 0.4s ease;
+}
+#article-list.open .article-item {
+  border-left-color: transparent;
+}
+
+.article-item .a-title {
+  font-size: 15px;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+
+.article-item .a-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.article-item .a-arrow {
+  color: var(--text-dim);
+  font-size: 13px;
+  transition: all 0.25s;
+  opacity: 0;
+}
+
+.article-item:hover .a-arrow {
+  opacity: 1;
+  transform: translateX(3px);
+}
+
+.search-path {
+  font-size: 11px;
+  color: var(--accent-dim);
+  margin-left: 6px;
+}
+
+@keyframes contentSlideIn {
+  from { opacity: 0; transform: translateX(36px) scale(0.97); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes contentSlideOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(36px) scale(0.97); }
+}
+
+.article-header {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.article-header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.article-header .meta {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.md-content {
+  font-family: 'GoogleSans', 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+}
+
+.md-content pre, .md-content code {
+  font-family: 'JetBrains Mono', 'DejaVu Sans Mono', 'GoogleSansCJK', monospace;
+}
+
+.md-content h1 {
+  font-size: 30px;
+  font-weight: 700;
+  color: #fff;
+  margin: 36px 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--accent);
+  letter-spacing: -0.3px;
+}
+.md-content h1:first-child { margin-top: 0; }
+
+.md-content h2 {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--cyan);
+  margin: 30px 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(94,234,212,0.2);
+}
+.md-content h2:first-child { margin-top: 0; }
+
+.md-content h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--magenta);
+  margin: 24px 0 12px;
+}
+
+.md-content h4 { font-size: 18px; font-weight: 600; color: var(--cyan-dim); margin: 20px 0 10px; }
+.md-content h5 { font-size: 17px; font-weight: 600; color: var(--text-dim); margin: 16px 0 8px; text-transform:uppercase; letter-spacing:0.8px; }
+.md-content h6 { font-size: 17px; font-weight: 400; color: var(--text-dim); margin: 14px 0 6px; }
+
+.md-content p {
+  font-size: 17px;
+  line-height: 1.85;
+  color: var(--text);
+  margin-bottom: 14px;
+}
+
+.md-content strong { color: #fff; font-weight: 700; }
+.md-content em { color: var(--cyan-dim); font-style: italic; }
+
+.md-content ul, .md-content ol {
+  margin: 12px 0;
+  padding-left: 22px;
+}
+
+.md-content li {
+  font-size: 17px;
+  line-height: 1.85;
+  color: var(--text);
+  margin-bottom: 5px;
+}
+
+.md-content li::marker { color: var(--accent); }
+
+.md-content blockquote {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-left: 3px solid var(--accent);
+  background: rgba(124,138,255,0.06);
+  border-radius: 0 6px 6px 0;
+}
+
+.md-content blockquote p { color: var(--text-dim); margin-bottom: 0; font-size: 16px; }
+.md-content blockquote p:last-child { margin-bottom: 0; }
+
+.md-content hr {
+  border: none;
+  border-top: 2px solid rgba(255,255,255,0.15);
+  margin: 24px 0;
+}
+
+.md-content pre {
+  background: rgba(10,10,10,0.3);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0;
+}
+.code-block { margin: 16px 0; }
+.code-lang {
+  display: block;
+  background: rgba(10,10,10,0.3);
+  color: var(--cyan-dim);
+  font-size: 13px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-bottom: none;
+  border-radius: 2px 2px 0 0;
+  font-family: 'JetBrains Mono', monospace;
+}
+.code-block pre {
+  border-radius: 0 2px 2px 0;
+  margin: 0;
+  font-size: 13px;
+}
+.hl-cmt { color: #6a9955; }
+.hl-str { color: #ce9178; }
+.hl-kw  { color: #569cd6; }
+.hl-num { color: #b5cea8; }
+.hl-fn  { color: #dcdcaa; }
+.hl-tag { color: #4ec9b0; }
+.hl-prop { color: #9cdcfe; }
+.hl-dec { color: #c586c0; }
+
+.md-content code {
+  background: rgba(124,138,255,0.12);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 15px;
+  color: var(--cyan);
+  font-weight: 500;
+}
+
+.md-content pre code {
+  background: none;
+  padding: 0;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.md-content blockquote code {
+  background: rgba(124,138,255,0.08);
+  color: var(--accent);
+}
+
+.md-content a {
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(124,138,255,0.3);
+  transition: all 0.2s;
+}
+.md-content a:hover { color: #fff; border-bottom-color: var(--accent); }
+
+.md-content img {
+  max-width: 100%;
+  border-radius: 6px;
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  display: block;
+}
+
+.md-content del { color: var(--text-dim); text-decoration: line-through; opacity: 0.7; }
+.md-content u { text-decoration: underline; text-underline-offset: 3px; }
+
+.md-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 18px 0;
+  font-size: 16px;
+}
+.md-content th, .md-content td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+.md-content th {
+  background: rgba(124,138,255,0.1);
+  color: var(--cyan);
+  font-weight: 600;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.md-content td { color: var(--text-secondary); }
+.md-content tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+.md-content ol { list-style: decimal; padding-left: 22px; margin: 12px 0; }
+.md-content ol li::marker { color: var(--accent); }
+
+.md-content ul.task-list { list-style: none; padding-left: 0; }
+.md-content ul.task-list li { display: flex; align-items: center; gap: 8px; }
+.md-content ul.task-list input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 14px; height: 14px;
+  margin: 0; flex-shrink: 0;
+}
+
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  font-family: inherit;
+  transition: all 0.2s;
+  margin-bottom: 16px;
+}
+
+.back-btn:hover {
+  color: var(--text);
+  border-color: rgba(255,255,255,0.18);
+}
+
+.pseudo-term {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.pseudo-term-output {
+  font-size: 12px;
+  line-height: 1.6;
+  max-height: 4.8em;
+  overflow-y: auto;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,0.1) transparent;
+}
+
+.pseudo-term-output::-webkit-scrollbar { width: 3px; }
+.pseudo-term-output::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); }
+
+.pt-line { white-space: pre-wrap; word-break: break-all; }
+.pt-line .pt-prompt { color: var(--accent-dim); }
+.pt-line .pt-cmd { color: var(--text); }
+.pt-line .pt-ok { color: var(--cyan); }
+.pt-line .pt-err { color: #f87171; }
+.pt-line .pt-dim { color: var(--text-dim); }
+
+.pt-input-row {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+
+.pt-input-row .pt-prompt { color: var(--accent-dim); }
+
+.pt-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  margin-left: 4px;
+  caret-color: var(--accent);
+}
+
+.path-error {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(248,113,113,0.9);
+  color: #fff;
+  padding: 4px 12px;
+  font-size: 11px;
+  border-radius: 3px;
+  z-index: 10;
+  animation: pathErrFade 2s ease forwards;
+  pointer-events: none;
+}
+
+@keyframes pathErrFade {
+  0% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.copy-toast {
+  position: fixed;
+  z-index: 999;
+  pointer-events: none;
+  color: #fff;
+  font-size: 12px;
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+  transform: translateY(-100%);
+  margin-top: -6px;
+  opacity: 0;
+  animation: toastIn 0.3s ease forwards, toastOut 0.4s ease 1s forwards;
+}
+@keyframes toastIn {
+  to { opacity: 1; }
+}
+@keyframes toastOut {
+  to { opacity: 0; }
+}
+
+.empty-msg {
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 12px;
+  padding: 20px;
+}
+
+@media (max-width: 900px) {
+  html, body { overflow: auto; }
+  .layout { padding: 0 12px 12px 12px; height: auto; min-height: 100vh; }
+  .content-area { flex-direction: column; gap: 12px; }
+  .left-col { width: 100%; }
+  .right-col { width: 100%; min-height: 0; }
+  .content-term { position: static !important; }
+}
+
+@media (min-width: 901px) {
+  html, body { overflow: hidden; }
+  .layout { height: 100vh; }
+}
+</style>
+</head>
+<body>
+
+<div id="blog-bg-container"></div>
+<div class="overlay"></div>
+
+<div class="layout">
+  <div class="header">
+    <div class="header-brand" id="header-brand">blog</div>
+    <div class="header-actions">
+      <span class="login-btn" onclick="alert('未开发')">登录</span>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <div class="left-col">
+      <div class="terminal info-term" style="animation-delay:0.1s">
+        <div class="term-bar">~/about</div>
+        <div class="term-body">
+          <div class="avatar-wrap">
+            <div class="avatar" id="profile-avatar">&#9786;</div>
+            <div>
+              <div class="avatar-name" id="profile-name">guest</div>
+              <div class="avatar-tag" id="profile-tag">developer · thinker · builder</div>
+            </div>
+            <div id="avatar-links"></div>
+          </div>
+          <div class="info-grid">
+            <span class="info-key">whoami</span>
+            <span class="info-val" id="profile-whoami">独立开发者</span>
+            <span class="info-key">role</span>
+            <span class="info-val" id="profile-role">Full-Stack Engineer</span>
+          </div>
+          <div id="profile-links"></div>
+          <div class="bio" id="hitokoto">
+            <svg class="hitokoto-ring" viewBox="0 0 16 16" width="11" height="11"><circle cx="8" cy="8" r="6" fill="none" stroke="var(--text-dim)" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 8 8)" /></svg>
+            <span id="hitokoto_text">:D 获取中...</span>
+          </div>
+          <div class="pseudo-term">
+            <div class="pseudo-term-output" id="pt-output"></div>
+            <div class="pt-input-row">
+              <span class="pt-prompt">$</span>
+              <input type="text" class="pt-input" id="pt-input" placeholder="输入 help 查看命令" onkeydown="if(event.key==='Enter')execPtCmd()">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal list-term" style="animation-delay:0.25s">
+        <div class="term-bar">
+          <span id="path-display">~/posts</span>
+        </div>
+        <div class="path-bar" id="blog-path-bar" onclick="onPathBarClick(event)">
+          <div class="path-bar-left" id="path-bar-left"></div>
+          <div class="path-input-wrap" id="path-input-wrap">
+            <input type="text" class="path-input" id="path-input" placeholder="输入路径，如 /tech/" onkeydown="if(event.key==='Enter')confirmPath();if(event.key==='Escape')cancelPathEdit()">
+            <button class="path-ok-btn" onclick="confirmPath()">&#10003;</button>
+            <button class="path-cancel-btn" onclick="cancelPathEdit()">&#10005;</button>
+          </div>
+          <div class="path-actions" id="path-actions">
+            <div class="path-btn" id="search-btn" onclick="startSearch()" title="搜索文章">?</div>
+            <div class="path-btn" id="cd-btn" onclick="startPathEdit()" title="切换目录">cd</div>
+          </div>
+          <div class="path-search-wrap" id="path-search-wrap">
+            <input type="text" class="path-input" id="search-input" placeholder="搜索文章..." onkeydown="if(event.key==='Enter')doSearch();if(event.key==='Escape')cancelSearch()">
+            <button class="path-ok-btn" onclick="doSearch()">&#10003;</button>
+            <button class="path-cancel-btn" onclick="cancelSearch()">&#10005;</button>
+          </div>
+        </div>
+        <div class="term-body" id="article-list"></div>
+      </div>
+    </div>
+
+    <div class="right-col" id="right-col"></div>
+  </div>
+</div>
+
+<script>
+let articles = [];
+let activeId = null;
+let configData = {};
+let currentPath = '/';
+let ptDirs = [];
+
+async function loadConfig() {
+  try {
+    const r = await fetch('/api/config?t=' + Date.now());
+    if (r.ok) configData = await r.json();
+  } catch(e) {}
+}
+
+function renderProfile() {
+  const s = configData;
+  document.title = s.desc || 'blog';
+
+  let faviconUrl = s.favicon;
+  if (s.faviconUseAvatar && s.avatar) faviconUrl = s.avatar;
+  if (faviconUrl) {
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) { link = document.createElement('link'); link.rel = 'icon'; document.head.appendChild(link); }
+    link.href = faviconUrl;
+  }
+
+  renderPixelTitle(s.title || 'blog', s.pixelColor || '#7c8aff');
+
+  const avatarEl = document.getElementById('profile-avatar');
+  if (avatarEl) {
+    if (s.avatar) {
+      avatarEl.innerHTML = `<img src="${esc(s.avatar)}" style="width:100%;height:100%;object-fit:cover">`;
+    } else {
+      avatarEl.innerHTML = '&#9786;';
+    }
+  }
+
+  const nameEl = document.getElementById('profile-name');
+  const tagEl = document.getElementById('profile-tag');
+  const whoamiEl = document.getElementById('profile-whoami');
+  const roleEl = document.getElementById('profile-role');
+
+  if (nameEl) nameEl.textContent = s.author || '站长';
+  if (tagEl) tagEl.textContent = s.role || 'Full-Stack Engineer';
+  if (whoamiEl) whoamiEl.textContent = s.nickname || '独立开发者';
+  if (roleEl) roleEl.textContent = s.role || 'Full-Stack Engineer';
+
+  const linksEl = document.getElementById('profile-links');
+  if (linksEl) {
+    linksEl.innerHTML = s.motto ? `<div class="motto" style="color:${esc(s.mottoColor || '#7c8aff')}">${esc(s.motto)}</div>` : '';
+  }
+
+  const avatarLinks = document.getElementById('avatar-links');
+  if (avatarLinks) {
+    const items = (s.links || []).filter(l => l.value);
+    if (items.length) {
+      let html = '';
+      items.forEach(l => {
+        const label = esc(({ wechat:'微信', qq:'QQ', weibo:'微博', email:'Email', github:'GitHub', facebook:'Facebook' })[l.platform] || l.label || l.platform);
+        let url;
+        if (l.platform === 'email') url = 'mailto:' + l.value;
+        else if (l.platform === 'github') url = 'https://github.com/' + encodeURIComponent(l.value);
+        else url = l.value;
+        if (l.platform === 'qq') {
+          const qrUrl = '/api/qr?url=' + encodeURIComponent(url);
+          html += `<span class="link-btn qq-btn" data-qr="${esc(qrUrl)}" onmouseenter="showQr(this)" onmouseleave="hideQr(this)">${label}</span>`;
+        } else {
+          html += `<a class="link-btn" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+        }
+      });
+      avatarLinks.innerHTML = html;
+    } else {
+      avatarLinks.innerHTML = '';
+    }
+  }
+}
+
+function showQr(el) {
+  hideQr();
+  const popup = document.createElement('div');
+  popup.className = 'qr-popup';
+  popup.innerHTML = `<div class="qr-popup-arrow"></div><div class="qr-popup-inner"><div class="qr-popup-bar"><span class="qr-popup-dots"><span class="d1"></span><span class="d2"></span><span class="d3"></span></span><span class="qr-popup-title">QR Code</span></div><div class="qr-popup-body"><img src="${el.dataset.qr}" alt="QR"></div></div>`;
+  document.body.appendChild(popup);
+  const rect = el.getBoundingClientRect();
+  const popW = popup.offsetWidth || 150;
+  popup.style.left = Math.max(4, Math.min(rect.left + rect.width / 2 - popW / 2, window.innerWidth - popW - 4)) + 'px';
+  popup.style.top = (rect.bottom + 8) + 'px';
+  requestAnimationFrame(() => popup.classList.add('active'));
+  el._qrPopup = popup;
+}
+function hideQr(el) {
+  if (el && el._qrPopup) { el._qrPopup.remove(); el._qrPopup = null; return; }
+  document.querySelectorAll('.qr-popup').forEach(p => p.remove());
+}
+
+async function loadArticles() {
+  try {
+    const r = await fetch('/api/articles?t=' + Date.now());
+    if (r.ok) {
+      const data = await r.json();
+      articles = (data.articles || []).filter(a => a.type !== 'folder' && a.status === 'published');
+    }
+  } catch(e) {}
+  if (activeId && !articles.some(a => a.id === activeId)) {
+    activeId = null;
+    document.getElementById('right-col').innerHTML = '';
+    document.getElementById('article-list').classList.remove('open');
+  }
+  validatePath();
+}
+
+function validatePath() {
+  if (currentPath !== '/' && !filterByPath().length && !getPtSubdirs(currentPath).length) {
+    navigateTo('/');
+    return;
+  }
+  renderPathBar();
+  renderList();
+}
+
+async function loadDirs() {
+  try {
+    const r = await fetch('/api/dirs?t=' + Date.now());
+    if (r.ok) {
+      const data = await r.json();
+      ptDirs = data.dirs || [];
+    }
+  } catch(e) {}
+  if (currentPath !== '/' && !filterByPath().length && !getPtSubdirs(currentPath).length) {
+    navigateTo('/');
+    return;
+  }
+  renderPathBar();
+  renderList();
+}
+
+function filterByPath() {
+  return articles.filter(a => a.path === currentPath);
+}
+
+function renderPathBar() {
+  const left = document.getElementById('path-bar-left');
+  if (!left) return;
+  const parts = currentPath.split('/').filter(Boolean);
+  let html = `<span class="path-seg" onclick="navigateTo('/')">~</span>`;
+  let accumulated = '/';
+  parts.forEach((part, i) => {
+    accumulated += part + '/';
+    const isLast = i === parts.length - 1;
+    html += `<span class="path-sep">/</span>`;
+    if (isLast) {
+      html += `<span class="path-current">${esc(part)}</span>`;
+    } else {
+      const p = accumulated;
+      html += `<span class="path-seg" onclick="navigateTo('${esc(p)}')">${esc(part)}</span>`;
+    }
+  });
+  left.innerHTML = html;
+  const display = document.getElementById('path-display');
+  if (display) display.textContent = '~' + currentPath + 'posts';
+}
+
+function startPathEdit() {
+  document.getElementById('path-bar-left').classList.add('hidden');
+  document.getElementById('path-actions').style.display = 'none';
+  const wrap = document.getElementById('path-input-wrap');
+  wrap.classList.add('active');
+  const input = document.getElementById('path-input');
+  input.value = currentPath;
+  input.focus();
+  input.select();
+}
+
+function confirmPath() {
+  const input = document.getElementById('path-input');
+  let path = input.value.trim();
+  if (!path.startsWith('/')) path = '/' + path;
+  if (!path.endsWith('/')) path += '/';
+  const hasArticles = articles.some(a => a.path && (a.path === path || a.path.startsWith(path)))
+    || ptDirs.some(d => d === path || d.startsWith(path));
+  if (!hasArticles && path !== '/') {
+    input.value = path;
+    input.setCustomValidity('');
+    input.reportValidity();
+    input.placeholder = `cd: no such file or directory: ${path}`;
+    input.classList.add('path-input-err');
+    input.focus();
+    input.select();
+    setTimeout(() => { input.classList.remove('path-input-err'); }, 2000);
+    return;
+  }
+  input.classList.remove('path-input-err');
+  input.placeholder = '输入路径，如 /tech/';
+  cancelPathEdit();
+  navigateTo(path);
+}
+
+function cancelPathEdit() {
+  document.getElementById('path-bar-left').classList.remove('hidden');
+  document.getElementById('path-actions').style.display = '';
+  document.getElementById('path-input-wrap').classList.remove('active');
+}
+
+let searchMode = false;
+let searchQuery = '';
+
+function onPathBarClick(e) {
+  if (e.target.closest('.path-seg, .path-btn, .path-input-wrap, .path-search-wrap')) return;
+  startPathEdit();
+}
+
+function startSearch() {
+  searchMode = true;
+  document.getElementById('path-bar-left').classList.add('hidden');
+  document.getElementById('path-actions').style.display = 'none';
+  document.getElementById('path-search-wrap').classList.add('active');
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-input').focus();
+}
+
+function cancelSearch() {
+  searchMode = false;
+  searchQuery = '';
+  document.getElementById('path-bar-left').classList.remove('hidden');
+  document.getElementById('path-actions').style.display = '';
+  document.getElementById('path-search-wrap').classList.remove('active');
+  renderList();
+}
+
+function doSearch() {
+  const query = document.getElementById('search-input').value.trim().toLowerCase();
+  searchQuery = query;
+  if (!query) { renderList(); return; }
+  const results = articles.filter(a =>
+    (a.title && a.title.toLowerCase().includes(query)) ||
+    (a.content && a.content.toLowerCase().includes(query)) ||
+    (a.tags && a.tags.toLowerCase().includes(query))
+  );
+  renderSearchResults(results, query);
+}
+
+function renderSearchResults(results, query, animate) {
+  const el = document.getElementById('article-list');
+  if (!results.length) {
+    el.innerHTML = '<div class="empty-msg">未找到匹配文章</div>';
+    return;
+  }
+  let html = '';
+  results.forEach((a, i) => {
+    const pathLabel = a.path === '/' ? '~' : '~' + a.path;
+    const animStyle = animate !== false ? `style="animation:rowIn 0.3s ease ${i*0.08}s backwards"` : '';
+    html += `<div class="article-item ${activeId===a.id?'active':''}" onclick="openArticle('${a.id}')" ${animStyle}>
+      <div>
+        <div class="a-title">${esc(a.title)}</div>
+        <div class="a-meta">${a.date} ${a.tags ? '· ' + a.tags.split(',')[0] : ''} <span class="search-path">${esc(pathLabel)}</span></div>
+      </div>
+      <span class="a-arrow">&#8250;</span>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function navigateTo(path) {
+  if (searchMode) cancelSearch();
+  currentPath = path;
+  activeId = null;
+  document.getElementById('right-col').innerHTML = '';
+  document.getElementById('article-list').classList.remove('open');
+  renderPathBar();
+  renderList();
+  if (currentPath !== '/' && !filterByPath().length && !getPtSubdirs(currentPath).length) {
+    currentPath = '/';
+    renderPathBar();
+    renderList();
+  }
+}
+
+function renderList(animate) {
+  if (searchMode && searchQuery) {
+    const results = articles.filter(a =>
+      (a.title && a.title.toLowerCase().includes(searchQuery)) ||
+      (a.content && a.content.toLowerCase().includes(searchQuery)) ||
+      (a.tags && a.tags.toLowerCase().includes(searchQuery))
+    );
+    renderSearchResults(results, searchQuery, animate);
+    return;
+  }
+  const el = document.getElementById('article-list');
+  const filtered = filterByPath();
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty-msg">暂无文章</div>';
+    return;
+  }
+  let html = '';
+  filtered.forEach((a, i) => {
+    const animStyle = animate !== false ? `style="animation:rowIn 0.3s ease ${i*0.08}s backwards"` : '';
+    html += `<div class="article-item ${activeId===a.id?'active':''}" onclick="openArticle('${a.id}')" ${animStyle}>
+      <div>
+        <div class="a-title">${esc(a.title)}</div>
+        <div class="a-meta">${a.date} ${a.tags ? '· ' + a.tags.split(',')[0] : ''}</div>
+      </div>
+      <span class="a-arrow">›</span>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderBlogBg() {
+  const container = document.getElementById('blog-bg-container');
+  if (!container) return;
+  const type = configData.blogBgType;
+  const url = configData.blogBg || '';
+  if (!type || !url) { container.innerHTML = ''; return; }
+  if (type === 'video') {
+    container.innerHTML = '<video class="video-bg" autoplay muted loop playsinline preload="none"><source src="' + esc(url) + '"></video>';
+  } else {
+    container.innerHTML = '<img class="video-bg" src="' + esc(url) + '" style="object-fit:cover;width:100%;height:100%">';
+  }
+}
+
+
+function openArticle(id) {
+  if (activeId === id) { closeArticle(); return; }
+  const a = articles.find(x => x.id === id);
+  if (!a) return;
+  activeId = id;
+  renderList(false);
+  document.getElementById('article-list').classList.add('open');
+  const right = document.getElementById('right-col');
+  right.innerHTML = `
+    <div class="terminal content-term">
+      <div class="term-body">
+        <button class="back-btn" onclick="closeArticle()">← 返回</button>
+        <div class="article-header">
+          <h1>${esc(a.title)}</h1>
+          <div class="meta">${a.date} ${a.tags ? '· ' + esc(a.tags) : ''}</div>
+        </div>
+        <div class="md-content">${renderMd(a.content)}</div>
+      </div>
+    </div>`;
+}
+
+function closeArticle() {
+  if (!activeId) return;
+  const right = document.getElementById('right-col');
+  const term = right.querySelector('.content-term');
+  if (term) {
+    term.style.animation = 'contentSlideOut 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards';
+    term.addEventListener('animationend', () => {
+      document.getElementById('article-list').classList.remove('open');
+      activeId = null;
+      renderList(false);
+      right.innerHTML = '';
+    }, { once: true });
+  } else {
+    document.getElementById('article-list').classList.remove('open');
+    activeId = null;
+    renderList(false);
+    right.innerHTML = '';
+  }
+}
+
+function highlightCode(code, lang) {
+  lang = (lang || '').toLowerCase();
+  // keywords per language
+  const kw = {
+    python: ['False','None','True','and','as','assert','async','await','break','class','continue','def','del','elif','else','except','finally','for','from','global','if','import','in','is','lambda','nonlocal','not','or','pass','raise','return','try','while','with','yield'],
+    javascript: ['break','case','catch','class','const','continue','debugger','default','delete','do','else','export','extends','finally','for','function','if','import','in','instanceof','let','new','of','return','static','super','switch','this','throw','try','typeof','var','void','while','with','yield','async','await','from','null','undefined','true','false','NaN','Infinity'],
+    js: null, // alias to javascript
+    typescript: null, // alias to javascript
+    ts: null,
+    json: [],
+    html: [],
+    css: [],
+    shell: ['if','then','else','elif','fi','for','while','do','done','case','esac','function','return','in','select','until','local','export','source','echo','exit','true','false'],
+    bash: null,
+    sh: null,
+    go: ['break','case','chan','const','continue','default','defer','else','fallthrough','for','func','go','goto','if','import','interface','map','package','range','return','select','struct','switch','type','var','nil','true','false','iota'],
+    rust: ['as','break','const','continue','crate','else','enum','extern','fn','for','if','impl','in','let','loop','match','mod','move','mut','pub','ref','return','self','Self','static','struct','super','trait','type','unsafe','use','where','while','async','await','dyn','abstract','become','box','do','final','macro','override','priv','typeof','unsized','virtual','yield','try','true','false','Some','None','Ok','Err'],
+    java: ['abstract','assert','boolean','break','byte','case','catch','char','class','continue','default','do','double','else','enum','extends','final','finally','float','for','if','implements','import','instanceof','int','interface','long','native','new','package','private','protected','public','return','short','static','strictfp','super','switch','synchronized','this','throw','throws','transient','try','void','volatile','while','true','false','null'],
+    c: ['auto','break','case','char','const','continue','default','do','double','else','enum','extern','float','for','goto','if','inline','int','long','register','restrict','return','short','signed','sizeof','static','struct','switch','typedef','union','unsigned','void','volatile','while','NULL','true','false'],
+    cpp: null,
+    yaml: ['true','false','null','yes','no','on','off'],
+    yml: null,
+  };
+  kw.js = kw.javascript; kw.ts = kw.typescript; kw.bash = kw.shell; kw.sh = kw.shell;
+  kw.cpp = kw.c; kw.yml = kw.yaml;
+
+  const kws = kw[lang] || [];
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // tokenize: split by patterns, preserve order
+  const tokens = [];
+  let rest = code;
+
+  while (rest.length) {
+    let m, best = null, bestLen = 0, bestType = '';
+
+    // block comment /* ... */
+    if (['js','javascript','ts','typescript','css','java','c','cpp','rust','go'].includes(lang)) {
+      m = rest.match(/^\/\*[\s\S]*?\*\//);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'cmt'; }
+    }
+    // line comment // or #
+    if (['js','javascript','ts','typescript','java','c','cpp','rust','go'].includes(lang)) {
+      m = rest.match(/^\/\/[^\n]*/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'cmt'; }
+    }
+    if (['python','shell','bash','sh','yaml','yml','ruby'].includes(lang)) {
+      m = rest.match(/^#[^\n]*/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'cmt'; }
+    }
+    // html comment
+    if (lang === 'html') {
+      m = rest.match(/^&lt;!--[\s\S]*?--&gt;/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'cmt'; }
+    }
+    // strings
+    if (['python'].includes(lang)) {
+      m = rest.match(/^(&quot;&quot;&quot;[\s\S]*?&quot;&quot;&quot;|'''[\s\S]*?'''|f?&quot;[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?&quot;|f?'[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?')/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'str'; }
+    }
+    if (['js','javascript','ts','typescript','json','java','c','cpp','rust','go'].includes(lang)) {
+      m = rest.match(/^(?:&quot;[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?&quot;|'[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?'|`[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?`)/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'str'; }
+    }
+    if (['shell','bash','sh'].includes(lang)) {
+      m = rest.match(/^(&quot;[^&\n]*?(?:&amp;|&lt;|&gt;|[^\\&\n])*?&quot;|'[^']*?'|\$&quot;[^&\n]*?&quot;)/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'str'; }
+    }
+    // html tags
+    if (lang === 'html') {
+      m = rest.match(/^&lt;\/?[a-zA-Z][a-zA-Z0-9-]*(?:\s+[^&]*?)*?\/?\s*&gt;/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'tag'; }
+    }
+    // css property-value
+    if (lang === 'css') {
+      m = rest.match(/^([a-zA-Z-]+)\s*:\s*/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'prop'; }
+    }
+    // decorator (python)
+    if (lang === 'python') {
+      m = rest.match(/^@[a-zA-Z_][\w.]*/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'dec'; }
+    }
+    // numbers
+    m = rest.match(/^(?:0x[0-9a-fA-F]+|0b[01]+|0o[0-7]+|\d+\.?\d*(?:e[+-]?\d+)?)/i);
+    if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'num'; }
+    // keywords
+    if (kws.length) {
+      m = rest.match(new RegExp('^(?:' + kws.join('|') + ')(?=[\\s\\n\\(\\)\\[\\]\\{\\}\\.,;:+\\-*/%&|^!~<>=?\\n`\'"])'));
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'kw'; }
+    }
+    // html/css built-in tags
+    if (lang === 'html') {
+      m = rest.match(/^&lt;\/?(?:html|head|body|div|span|p|a|img|ul|ol|li|h[1-6]|table|tr|td|th|thead|tbody|form|input|button|select|option|textarea|script|style|link|meta|title|br|hr|pre|code|blockquote|strong|em|del|ins|sub|sup|nav|header|footer|section|article|aside|main|figure|figcaption|video|audio|source|canvas|svg|path|circle|rect|line|polyline|polygon|text|g|defs|use|clipPath|mask|pattern|linearGradient|radialGradient|stop|animate|animateTransform|set|foreignObject|switch|symbol|marker|view|desc|title|metadata|filter|feBlend|feColorMatrix|feComponentTransfer|feComposite|feConvolveMatrix|feDiffuseLighting|feDisplacementMap|feFlood|feGaussianBlur|feImage|feMerge|feMergeNode|feMorphology|feOffset|feSpecularLighting|feTile|feTurbulence)\b/);
+      if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'tag'; }
+    }
+    // function calls
+    m = rest.match(/^[a-zA-Z_][\w]*(?=\s*\()/);
+    if (m && m[0].length > bestLen) { best = m; bestLen = m[0].length; bestType = 'fn'; }
+
+    if (best) {
+      if (best.index > 0) tokens.push({ type: 'plain', text: rest.slice(0, best.index) });
+      tokens.push({ type: bestType, text: best[0] });
+      rest = rest.slice(best.index + best[0].length);
+    } else {
+      // consume one char as plain
+      let nextSpecial = rest.search(/(?:\/\/|\/\*|#|&quot;|'|`|@\w|\d|&lt;)/);
+      if (nextSpecial === -1) { tokens.push({ type: 'plain', text: rest }); rest = ''; }
+      else if (nextSpecial === 0) { tokens.push({ type: 'plain', text: rest[0] }); rest = rest.slice(1); }
+      else { tokens.push({ type: 'plain', text: rest.slice(0, nextSpecial) }); rest = rest.slice(nextSpecial); }
+    }
+  }
+
+  const cls = { cmt:'hl-cmt', str:'hl-str', kw:'hl-kw', num:'hl-num', fn:'hl-fn', tag:'hl-tag', prop:'hl-prop', dec:'hl-dec' };
+  return tokens.map(t => {
+    if (t.type === 'plain') return t.text;
+    return `<span class="${cls[t.type] || ''}">${t.text}</span>`;
+  }).join('');
+}
+
+function renderMd(text) {
+  if (!text) return '';
+  let html = esc(text);
+
+  // 1. protect code blocks
+  const codeBlocks = [];
+  html = html.replace(/^```(\w*)\n([\s\S]*?)```/gm, (m, lang, code) => {
+    const idx = codeBlocks.length;
+    const langLabel = lang ? `<div class="code-lang">${esc(lang)}</div>` : '';
+    const highlighted = highlightCode(code, lang);
+    codeBlocks.push(`<div class="code-block">${langLabel}<pre><code>${highlighted}</code></pre></div>`);
+    return `%%CB${idx}%%`;
+  });
+
+  // 2. block-level processing
+  let lines = html.split('\n');
+  let out = [];
+  let inBq = false, inUl = false, inOl = false, inTb = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i];
+
+    // horizontal rule
+    if (/^(-{3,}|\*{3,}|_{3,}|\*\s*\*\s*\*|- - -|_ _ _)$/.test(line.trim())) {
+      if (inBq) { out.push('</blockquote>'); inBq = false; }
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      out.push('<hr>');
+      continue;
+    }
+
+    // headers
+    let m = line.match(/^(#{1,6})\s+(.+)$/);
+    if (m) {
+      if (inBq) { out.push('</blockquote>'); inBq = false; }
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      out.push(`<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`);
+      continue;
+    }
+
+    // blockquote
+    m = line.match(/^\s*&gt;\s*(.*)$/);
+    if (m) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inBq) { out.push('<blockquote>'); inBq = true; }
+      out.push(`<p>${inline(m[1])}</p>`);
+      continue;
+    } else if (inBq) {
+      out.push('</blockquote>');
+      inBq = false;
+    }
+
+    // task list
+    m = line.match(/^\s*[-*+]\s+\[([ x])\]\s+(.+)$/);
+    if (m) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul class="task-list">'); inUl = true; }
+      const chk = m[1] === 'x' ? ' checked' : '';
+      out.push(`<li><input type="checkbox" disabled${chk}> ${inline(m[2])}</li>`);
+      continue;
+    }
+
+    // unordered list
+    m = line.match(/^\s*[-*+]\s+(.+)$/);
+    if (m) {
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      if (!inUl) { out.push('<ul>'); inUl = true; }
+      out.push(`<li>${inline(m[1])}</li>`);
+      continue;
+    } else if (inUl) {
+      out.push('</ul>');
+      inUl = false;
+    }
+
+    // ordered list
+    m = line.match(/^\s*\d+\.\s+(.+)$/);
+    if (m) {
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (!inOl) { out.push('<ol>'); inOl = true; }
+      out.push(`<li>${inline(m[1])}</li>`);
+      continue;
+    } else if (inOl) {
+      out.push('</ol>');
+      inOl = false;
+    }
+
+    // table
+    if (/^\|.+\|$/.test(line) && i + 1 < lines.length && /^\|[-:| ]+\|$/.test(lines[i + 1])) {
+      if (inBq) { out.push('</blockquote>'); inBq = false; }
+      if (inUl) { out.push('</ul>'); inUl = false; }
+      if (inOl) { out.push('</ol>'); inOl = false; }
+      let tbl = '<table><thead><tr>';
+      const hds = line.split('|').filter(c => c.trim() !== '');
+      hds.forEach(h => { tbl += `<th>${inline(h.trim())}</th>`; });
+      tbl += '</tr></thead><tbody>';
+      i++;
+      while (i + 1 < lines.length && /^\|.+\|$/.test(lines[i + 1])) {
+        i++;
+        const cells = lines[i].split('|').filter(c => c.trim() !== '');
+        tbl += '<tr>' + cells.map(c => `<td>${inline(c.trim())}</td>`).join('') + '</tr>';
+      }
+      tbl += '</tbody></table>';
+      out.push(tbl);
+      continue;
+    }
+
+    // empty line — paragraph separator, do nothing
+    if (line.trim() === '') continue;
+
+    // regular paragraph
+    out.push(`<p>${inline(line)}</p>`);
+  }
+
+  if (inBq) out.push('</blockquote>');
+  if (inUl) out.push('</ul>');
+  if (inOl) out.push('</ol>');
+
+  html = out.join('\n');
+
+  // restore code blocks
+  html = html.replace(/%%CB(\d+)%%/g, (m, idx) => codeBlocks[parseInt(idx)]);
+
+  return html;
+
+  function inline(t) {
+    if (!t) return '';
+    // protect inline code
+    const cds = [];
+    t = t.replace(/`([^`]+)`/g, (m, c) => { cds.push(c); return `%%IC${cds.length-1}%%`; });
+    // images
+    t = t.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
+    // links
+    t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    // bold+italic
+    t = t.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    // bold
+    t = t.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    // italic
+    t = t.replace(/\*(.+?)\*/g, '<em>$1</em>');
+    // strikethrough
+    t = t.replace(/~~(.+?)~~/g, '<del>$1</del>');
+    // underline
+    t = t.replace(/\+\+(.+?)\+\+/g, '<u>$1</u>');
+    // line break
+    t = t.replace(/  $/gm, '<br>');
+    t = t.replace(/\\$/gm, '<br>');
+    // restore inline code
+    t = t.replace(/%%IC(\d+)%%/g, (m, idx) => `<code>${cds[parseInt(idx)]}</code>`);
+    return t;
+  }
+}
+
+let ptCmdCount = 0;
+function ptAddLine(html) {
+  const el = document.getElementById('pt-output');
+  const d = document.createElement('div');
+  d.className = 'pt-line';
+  d.innerHTML = html;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function ptTrimOutput() {
+  const el = document.getElementById('pt-output');
+  const lines = el.querySelectorAll('.pt-line');
+  if (lines.length > 8) {
+    for (let i = 0; i < lines.length - 8; i++) lines[i].remove();
+  }
+}
+
+function ptClear() { document.getElementById('pt-output').innerHTML = ''; }
+
+function execPtCmd() {
+  const input = document.getElementById('pt-input');
+  const cmd = input.value.trim();
+  input.value = '';
+  if (!cmd) return;
+  ptAddLine(`<span class="pt-prompt">$ </span><span class="pt-cmd">${esc(cmd)}</span>`);
+  const parts = cmd.split(/\s+/);
+  const command = parts[0].toLowerCase();
+  const arg = parts.slice(1).join(' ');
+
+  switch (command) {
+    case 'help':
+      ptAddLine(`<span class="pt-ok">help     </span> <span class="pt-dim">显示命令列表</span>`);
+      ptAddLine(`<span class="pt-ok">ls       </span> <span class="pt-dim">列出当前目录子目录</span>`);
+      ptAddLine(`<span class="pt-ok">cd [dir] </span> <span class="pt-dim">进入目录</span>`);
+      ptAddLine(`<span class="pt-ok">pwd      </span> <span class="pt-dim">显示当前路径</span>`);
+      ptAddLine(`<span class="pt-ok">clear    </span> <span class="pt-dim">清屏</span>`);
+      break;
+    case 'pwd':
+      ptAddLine(`<span class="pt-dim">${esc(currentPath)}</span>`);
+      break;
+    case 'ls': {
+      const subdirs = getPtSubdirs(currentPath);
+      if (subdirs.length) {
+        ptAddLine(`<span class="pt-ok">${subdirs.map(d => esc(d.name) + '/').join('  ')}</span>`);
+      } else {
+        ptAddLine(`<span class="pt-dim">(空)</span>`);
+      }
+      break;
+    }
+    case 'cd':
+      if (!arg || arg === '/') {
+        currentPath = '/';
+      } else if (arg === '..') {
+        const pp = currentPath.split('/').filter(Boolean);
+        pp.pop();
+        currentPath = pp.length ? '/' + pp.join('/') + '/' : '/';
+      } else {
+        let target = arg.startsWith('/') ? arg : currentPath + arg;
+        if (!target.endsWith('/')) target += '/';
+        const exists = articles.some(a => a.path && (a.path === target || a.path.startsWith(target)))
+          || ptDirs.some(d => d === target || d.startsWith(target));
+        if (!exists) {
+          ptAddLine(`<span class="pt-err">cd: no such file or directory: ${esc(target)}</span>`);
+          ptTrimOutput();
+          return;
+        }
+        currentPath = target;
+      }
+      activeId = null;
+      renderPathBar();
+      renderList();
+      document.getElementById('right-col').innerHTML = '';
+      document.getElementById('article-list').classList.remove('open');
+      if (currentPath !== '/' && !filterByPath().length && !getPtSubdirs(currentPath).length) {
+        currentPath = '/';
+        renderPathBar();
+        renderList();
+      }
+      ptAddLine(`<span class="pt-dim">${esc(currentPath)}</span>`);
+      break;
+    case 'clear':
+      ptClear();
+      break;
+    default:
+      ptAddLine(`<span class="pt-err">zsh: 找不到命令: ${esc(command)}</span>`);
+  }
+  ptTrimOutput();
+}
+
+function getPtSubdirs(base) {
+  const b = base === '/' ? '/' : base;
+  const dirs = {};
+  articles.forEach(a => {
+    if (a.path && a.path.startsWith(b) && a.path !== b) {
+      const rest = a.path.slice(b.length);
+      const top = rest.split('/').filter(Boolean)[0];
+      if (top) {
+        const full = (b === '/' ? '/' : b) + top + '/';
+        if (!dirs[full]) dirs[full] = { name: top, path: full };
+      }
+    }
+  });
+  ptDirs.forEach(d => {
+    if (d.startsWith(b) && d !== b) {
+      const rest = d.slice(b.length);
+      const top = rest.split('/').filter(Boolean)[0];
+      if (top) {
+        const full = (b === '/' ? '/' : b) + top + '/';
+        if (!dirs[full]) dirs[full] = { name: top, path: full };
+      }
+    }
+  });
+  return Object.values(dirs).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const PIXEL_FONT = {
+  'A':['01110','10001','11111','10001','10001'],'B':['11110','10001','11110','10001','11110'],'C':['01111','10000','10000','10000','01111'],
+  'D':['11100','10010','10001','10010','11100'],'E':['11111','10000','11110','10000','11111'],'F':['11111','10000','11110','10000','10000'],
+  'G':['01111','10000','10011','10001','01111'],'H':['10001','10001','11111','10001','10001'],'I':['11111','00100','00100','00100','11111'],
+  'J':['00111','00010','00010','10010','01100'],'K':['10001','10010','11100','10010','10001'],'L':['10000','10000','10000','10000','11111'],
+  'M':['10001','11011','10101','10001','10001'],'N':['10001','11001','10101','10011','10001'],'O':['01110','10001','10001','10001','01110'],
+  'P':['11110','10001','11110','10000','10000'],'Q':['01110','10001','10101','10010','01101'],'R':['11110','10001','11110','10010','10001'],
+  'S':['01111','10000','01110','00001','11110'],'T':['11111','00100','00100','00100','00100'],'U':['10001','10001','10001','10001','01110'],
+  'V':['10001','10001','10001','01010','00100'],'W':['10001','10001','10101','11011','10001'],'X':['10001','01010','00100','01010','10001'],
+  'Y':['10001','01010','00100','00100','00100'],'Z':['11111','00010','00100','01000','11111'],
+  '0':['01110','10011','10101','11001','01110'],'1':['00100','01100','00100','00100','01110'],'2':['01110','10001','00110','01000','11111'],
+  '3':['11110','00001','01110','00001','11110'],'4':['10010','10010','11111','00010','00010'],'5':['11111','10000','11110','00001','11110'],
+  '6':['01110','10000','11110','10001','01110'],'7':['11111','00001','00010','00100','01000'],'8':['01110','10001','01110','10001','01110'],
+  '9':['01110','10001','01111','00001','01110'],
+  ' ':'00000',
+  '-':['00000','00000','11111','00000','00000'],
+  'a':['00000','01110','00001','01111','10001'],'b':['10000','10110','11001','11001','10110'],
+  'c':['00000','01110','10000','10000','01110'],'d':['00001','01101','10011','01101','00001'],'e':['01110','10001','11111','10000','01110'],
+  'f':['00110','01001','11110','01000','01000'],'g':['01110','10001','01111','00001','01110'],'h':['10000','10110','11001','10001','10001'],
+  'i':['00100','00000','01100','00100','01110'],'j':['00010','00000','00110','00100','01100'],'k':['10000','10010','11100','10010','10001'],
+  'l':['01100','00100','00100','00100','01110'],'m':['00000','11010','10101','10101','10001'],'n':['00000','10110','11001','10001','10001'],
+  'o':['00000','01110','10001','10001','01110'],'p':['00000','11110','10001','11110','10000'],'q':['00000','01101','10011','01111','00001'],
+  'r':['00000','10110','11001','10000','10000'],'s':['00000','01111','10000','01110','11111'],'t':['01000','11110','01000','01001','00110'],
+  'u':['00000','10001','10001','10011','01101'],'v':['00000','10001','10001','01010','00100'],'w':['00000','10001','10101','10101','01010'],
+  'x':['00000','10001','01010','01010','10001'],'y':['00000','10001','01111','00001','01110'],'z':['00000','11111','00100','01000','11111']
+};
+
+function renderPixelTitle(text, color) {
+  const brandEl = document.getElementById('header-brand');
+  if (!brandEl) return;
+  const chars = text.toUpperCase().split('');
+  const charW = 5, charH = 5, gap = 1, px = 3;
+  let totalW = 0;
+  const charData = chars.map(c => {
+    const d = PIXEL_FONT[c] || PIXEL_FONT[' '];
+    totalW += charW * px + gap * px;
+    return d;
+  });
+  totalW -= gap * px;
+  const canvas = document.createElement('canvas');
+  canvas.width = totalW;
+  canvas.height = charH * px;
+  canvas.className = 'pixel-title';
+  const ctx = canvas.getContext('2d');
+  let x = 0;
+  charData.forEach(grid => {
+    for (let row = 0; row < charH; row++) {
+      for (let col = 0; col < charW; col++) {
+        if (grid[row] && grid[row][col] === '1') {
+          ctx.fillStyle = color;
+          ctx.fillRect(x + col * px, row * px, px - 1, px - 1);
+        }
+      }
+    }
+    x += charW * px + gap * px;
+  });
+  brandEl.innerHTML = '';
+  brandEl.appendChild(canvas);
+}
+
+let hitokotoText = '';
+let _twTimer = null;
+
+function loadHitokoto() {
+  const el = document.getElementById('hitokoto_text');
+  if (!el) return;
+  if (_twTimer) { clearTimeout(_twTimer); _twTimer = null; }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  fetch('https://v1.hitokoto.cn', { signal: controller.signal })
+    .then(r => r.json())
+    .then(data => {
+      hitokotoText = data.hitokoto;
+      resetRing();
+      typewrite(el, hitokotoText);
+    })
+    .catch(() => {})
+    .finally(() => clearTimeout(timer));
+}
+
+function typewrite(el, newText) {
+  const old = el.textContent || '';
+  const target = `"${newText}"`;
+  if (old === target || old === ':D 获取中...') {
+    // just type
+    el.textContent = '';
+    el.className = 'typewriter';
+    let i = 0;
+    function add() {
+      if (i < target.length) {
+        el.textContent = target.substring(0, i + 1);
+        i++;
+        _twTimer = setTimeout(add, 25);
+      } else {
+        el.className = target.length > 32 ? 'typewriter typewriter-long' : 'typewriter';
+      }
+    }
+    add();
+    return;
+  }
+  // delete first
+  let i = old.length;
+  function del() {
+    if (i <= 0) {
+      el.className = 'typewriter';
+      let j = 0;
+      function add() {
+        if (j < target.length) {
+          el.textContent = target.substring(0, j + 1);
+          j++;
+          _twTimer = setTimeout(add, 25);
+        } else {
+          el.className = target.length > 32 ? 'typewriter typewriter-long' : 'typewriter';
+        }
+      }
+      add();
+      return;
+    }
+    el.textContent = old.substring(0, i - 1);
+    i--;
+    _twTimer = setTimeout(del, 12);
+  }
+  el.className = '';
+  del();
+}
+
+function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  ta.style.top = '-9999px';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
+function copyHitokoto(e) {
+  if (!hitokotoText) return;
+  copyText(hitokotoText);
+  const toast = document.createElement('div');
+  toast.className = 'copy-toast';
+  toast.textContent = '已复制！';
+  toast.style.left = e.clientX + 'px';
+  toast.style.top = e.clientY + 'px';
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 1500);
+}
+
+document.getElementById('hitokoto').addEventListener('click', copyHitokoto);
+
+(async () => {
+  await loadConfig();
+  renderProfile();
+  renderBlogBg();
+  await Promise.all([loadArticles(), loadDirs()]);
+  loadHitokoto();
+  startHitokotoInterval();
+})();
+
+let _hitokotoTimer = null;
+let _ringTimer = null;
+let _ringStart = 0;
+let _ringInterval = 20000;
+
+function resetRing() {
+  _ringStart = Date.now();
+  const ring = document.querySelector('.hitokoto-ring circle');
+  if (ring) ring.setAttribute('stroke-dasharray', (2 * Math.PI * 6) + ' ' + (2 * Math.PI * 6));
+}
+
+function startHitokotoInterval() {
+  if (_hitokotoTimer) clearInterval(_hitokotoTimer);
+  if (_ringTimer) { cancelAnimationFrame(_ringTimer); _ringTimer = null; }
+  _ringInterval = Math.max(5, (parseInt(configData.hitokotoInterval) || 20)) * 1000;
+  const circ = 2 * Math.PI * 6;
+  const ring = document.querySelector('.hitokoto-ring circle');
+  _ringStart = Date.now();
+  function updateRing() {
+    const elapsed = Date.now() - _ringStart;
+    const pct = Math.min(elapsed / _ringInterval, 1);
+    if (ring) ring.setAttribute('stroke-dasharray', (circ * (1 - pct)) + ' ' + circ);
+    _ringTimer = requestAnimationFrame(updateRing);
+  }
+  updateRing();
+  _hitokotoTimer = setInterval(loadHitokoto, _ringInterval);
+}
+
+const es = new EventSource('/api/events');
+es.onmessage = e => {
+  if (e.data === 'updated') { Promise.all([loadArticles(), loadDirs()]); }
+};
+
+function handleResize() {
+  document.body.style.overflow = window.innerWidth <= 900 ? 'auto' : 'hidden';
+}
+window.addEventListener('resize', handleResize);
+handleResize();
+
+const style = document.createElement('style');
+style.textContent = `@keyframes rowIn { from { opacity:0; transform:translateX(-8px); } to { opacity:1; transform:translateX(0); } }`;
+document.head.appendChild(style);
+
+
+</script>
+</body>
+</html>
