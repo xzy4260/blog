@@ -4,10 +4,17 @@ After=network.target
 
 [Service]
 Type=simple
-WorkingDirectory=/root/blog
+User=blog
+Group=blog
+WorkingDirectory=/opt/blog
+Environment=PORT=3000
 ExecStart=/usr/bin/python3 server.py
 Restart=always
 RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/blog/data /opt/blog/assets
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target

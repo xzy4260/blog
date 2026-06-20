@@ -38,8 +38,8 @@
 | **渲染** | 完整 Markdown 支持、14 种语言语法高亮、终端风格排版、语言标签 |
 | **同步** | SSE 服务端推送，所有客户端实时同步文章变更 |
 | **外观** | 终端/玻璃拟态风格、自定义背景（图片/视频）、毛玻璃效果 |
-| **安全** | PBKDF2 密码存储（60 万次迭代）、登录限流、Token 24h 过期 |
-| **部署** | 纯 Python 标准库、systemd 服务模板、零外部网络依赖 |
+| **安全** | PBKDF2 密码存储（60 万次迭代）、登录限流、Token 24h 过期、CORS 白名单 |
+| **部署** | 纯 Python 标准库、systemd 服务模板、零外部网络依赖、非 root 运行 |
 
 ---
 
@@ -83,8 +83,14 @@ python3 server.py
 ### 方式一：环境变量
 
 ```bash
-PORT=8080 python3 server.py
+PORT=8080 HOST=127.0.0.1 python3 server.py
 ```
+
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `PORT` | `3000` | 监听端口 |
+| `HOST` | `0.0.0.0` | 监听地址 |
+| `CORS_ORIGINS` | 空（允许所有） | 逗号分隔的允许来源域名 |
 
 ### 方式二：修改 start.sh
 
@@ -106,7 +112,15 @@ chmod +x start.sh
 
 ### 方式三：systemd 服务（推荐生产环境）
 
-1. 编辑 `blog.service`，修改工作目录和端口：
+1. 创建专用用户并部署：
+
+```bash
+sudo useradd -r -s /usr/sbin/nologin blog
+sudo cp -r . /opt/blog
+sudo chown -R blog:blog /opt/blog
+```
+
+2. 编辑 `blog.service`，修改端口：
 
 ```ini
 [Unit]
@@ -115,18 +129,23 @@ After=network.target
 
 [Service]
 Type=simple
-User=root
-WorkingDirectory=/root/blog          # 改为你的项目路径
-Environment=PORT=3000                 # 改为你想要的端口
+User=blog
+Group=blog
+WorkingDirectory=/opt/blog
+Environment=PORT=3000
 ExecStart=/usr/bin/python3 server.py
 Restart=always
 RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/blog/data /opt/blog/assets
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-2. 安装并启动服务：
+3. 安装并启动服务：
 
 ```bash
 sudo cp blog.service /etc/systemd/system/
@@ -134,7 +153,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now blog.service
 ```
 
-3. 查看状态：
+4. 查看状态：
 
 ```bash
 sudo systemctl status blog.service
@@ -613,7 +632,7 @@ es.onmessage = (e) => {
 
 #### `POST /api/upload/avatar`
 
-上传头像（无需认证）。
+上传头像（需要认证）。
 
 **请求体：**
 ```json
@@ -622,6 +641,8 @@ es.onmessage = (e) => {
   "ext": "png"
 }
 ```
+
+**限制：** 仅支持 jpg/jpeg/png/gif/webp，文件 ≤ 5MB。
 
 **响应：**
 ```json
@@ -702,10 +723,15 @@ CORS 预检请求，返回允许的跨域方法和头。
 
 **响应头：**
 ```
-Access-Control-Allow-Origin: *
+Access-Control-Allow-Origin: <匹配的来源或 *>
 Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS
 Access-Control-Allow-Headers: Content-Type, Authorization
 ```
+
+**CORS 配置：**
+- 默认允许所有来源（`*`）
+- 通过 `CORS_ORIGINS` 环境变量限制为逗号分隔的白名单
+- 例：`CORS_ORIGINS=https://blog.example.com,https://admin.example.com`
 
 ---
 
@@ -750,7 +776,7 @@ Access-Control-Allow-Headers: Content-Type, Authorization
 | `POST /api/articles` | **是** |
 | `POST /api/config` | **是** |
 | `POST /api/dirs` | **是** |
-| `POST /api/upload/avatar` | 否 |
+| `POST /api/upload/avatar` | **是** |
 | `POST /api/upload/bg` | **是** |
 | `PUT /api/articles/{id}` | **是** |
 | `DELETE /api/articles/{id}` | **是** |
@@ -761,7 +787,13 @@ Access-Control-Allow-Headers: Content-Type, Authorization
 
 ```
 blog/
-├── server.py               # Python 后端（ThreadingHTTPServer）
+├── server.py               # 入口：启动 ThreadingHTTPServer
+├── app/
+│   ├── __init__.py
+│   ├── config.py           # 常量、路径、JSON 读写、CORS 配置
+│   ├── auth.py             # 密码哈希、Token 管理、登录限流
+│   ├── sse.py              # 文章版本追踪、SSE 推送
+│   └── handler.py          # HTTP 请求处理（所有路由）
 ├── index.html              # 博客首页（HTML + CSS + JS 一体化）
 ├── admin/
 │   └── index.html          # 管理后台（HTML + CSS + JS 一体化）
@@ -806,6 +838,23 @@ blog/
 ---
 
 ## 更新日志
+
+### v2.1.0 — 安全加固与架构重构
+
+**安全**
+- CORS 从 `*` 改为可配置白名单（`CORS_ORIGINS` 环境变量）
+- 头像上传接口加认证，防止被滥用为免费图床
+- systemd 模板改为非 root 用户运行（`User=blog`）
+- systemd 加固：`NoNewPrivileges`、`ProtectSystem=strict`、`PrivateTmp`
+
+**架构**
+- `server.py` 拆分为模块化结构：`app/config.py`、`app/auth.py`、`app/sse.py`、`app/handler.py`
+- `server.py` 仅作为入口，负责启动 HTTP 服务
+- 所有路径使用 `BASE_DIR` 相对计算，不再硬编码
+
+**部署**
+- `start.sh` 使用 `cd "$(dirname "$0")"` 相对路径
+- systemd `WorkingDirectory=/opt/blog`，不再硬编码 `/root/blog`
 
 ### v2.0.0 — 编辑器重构与视觉升级
 

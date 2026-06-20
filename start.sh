@@ -1,3 +1,3 @@
-#!/bin/bash
+#!/bin/sh
 cd "$(dirname "$0")"
-python3 server.py
+nohup python3 server.py > /tmp/blog_serv.log 2>&1 &
